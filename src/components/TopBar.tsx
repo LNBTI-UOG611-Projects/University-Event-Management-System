@@ -1,224 +1,210 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { getActiveCommitteeMember } from '../data/mockData';
-import { useAuth, UserRole, getRoleHomeRoute } from '../context/AuthContext';
-import { useTheme } from '../context/ThemeContext';
-import { dataService } from '../services/dataService';
+import { useAuth, getRoleHomeRoute } from '../context/AuthContext';
+import { useTopBarTimeline } from '../context/TopBarTimelineContext';
+import { resolveRouteMeta } from '../utils/topBarRouteMeta';
+import { NotificationItem } from '../types';
 import { DatabaseStatusBadge } from './DatabaseStatusBadge';
+import { MenuToggleIcon } from './MenuToggleIcon';
+import { TopBarTicker, TopBarTickerItem } from './TopBarTicker';
+import { TopBarNotificationMenu } from './TopBarNotificationMenu';
 
 interface TopBarProps {
-  unreadNotifications?: boolean;
   onMenuClick?: () => void;
 }
-
-const ROLE_LABELS: Record<UserRole, string> = {
-  student: 'Student Workspace',
-  organizer: 'Sports Club Officer',
-  committee: 'Club Committee (5 Seats)',
-  coordinator: 'Lecturer Coordinator',
-  authority: 'University Authority',
-  verification: 'External Verification Staff',
-  admin: 'Central Administrator',
-};
 
 export const TopBar: React.FC<TopBarProps> = ({ onMenuClick }) => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, role, signOut, switchRole } = useAuth();
-  const { isDark, toggleTheme } = useTheme();
-  const [unreadCount, setUnreadCount] = useState(0);
+  const { role } = useAuth();
+  const {
+    notifications,
+    unreadCount,
+    isRoundActive,
+    setBrandPaused,
+    markNotificationRead,
+    markAllNotificationsRead,
+    dismissLiveNotice,
+  } = useTopBarTimeline();
+
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [brandHovered, setBrandHovered] = useState(false);
+
+  const meta = useMemo(() => resolveRouteMeta(location.pathname), [location.pathname]);
+
+  // Pause resting-brand timegap while hovering brand or viewing inbox (never interrupts active rounds)
+  useEffect(() => {
+    setBrandPaused(brandHovered || notifOpen);
+  }, [brandHovered, notifOpen, setBrandPaused]);
+
+  // Ensure pause never stays stuck if this TopBar unmounts during route transition
+  useEffect(() => {
+    return () => setBrandPaused(false);
+  }, [setBrandPaused]);
 
   useEffect(() => {
-    let active = true;
-    const loadUnread = async () => {
-      try {
-        const items = await dataService.getNotifications(user?.id);
-        if (active) {
-          setUnreadCount(items.filter((n) => !n.read).length);
-        }
-      } catch (err) {
-        console.warn('TopBar notification count error:', err);
+    setNotifOpen(false);
+  }, [location.pathname]);
+
+  // Optimistic click handlers: close/navigate instantaneously while persistence runs in background
+  const handleOpenNotifItem = useCallback(
+    (item: NotificationItem) => {
+      if (!item.read) {
+        markNotificationRead(item.id);
       }
-    };
-    loadUnread();
-    const unsub = dataService.subscribe(loadUnread);
-    return () => {
-      active = false;
-      unsub();
-    };
-  }, [user?.id, location.pathname]);
+      setNotifOpen(false);
+      navigate(item.link || '/notifications');
+    },
+    [markNotificationRead, navigate]
+  );
 
-  const isCommittee = location.pathname.startsWith('/committee');
-  const isStaffWorkspace =
-    location.pathname.startsWith('/authority') ||
-    location.pathname.startsWith('/admin') ||
-    location.pathname.startsWith('/coordinator') ||
-    location.pathname.startsWith('/verification');
-
-  const committeeMember = getActiveCommitteeMember();
-  const availableRoles: UserRole[] = user?.available_roles || [role];
-  const canSwitchWorkspace = availableRoles.length > 1;
-
-  const handleWorkspaceChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const nextRole = e.target.value as UserRole;
-    if (switchRole(nextRole)) {
-      navigate(getRoleHomeRoute(nextRole));
-    }
-  };
-
-  const userInitial = isCommittee ? committeeMember.avatar_initials : user?.avatar_initials || 'ST';
-  const userName = isCommittee ? committeeMember.name : user?.name || 'Campus User';
-  const userSubtitle = isCommittee
-    ? `${committeeMember.club_name} · ${committeeMember.role}`
-    : role === 'organizer'
-    ? user?.club_name || 'Sports Club Officer'
-    : user?.staff_id || user?.student_id || ROLE_LABELS[role];
-
-  const handleSignOut = async () => {
-    await signOut();
-    navigate('/login');
-  };
+  const handleSelectTickerItem = useCallback(
+    (item: TopBarTickerItem) => {
+      if (item.id.startsWith('live-')) {
+        dismissLiveNotice();
+      }
+      if (item.notificationId) {
+        markNotificationRead(item.notificationId);
+      }
+      if (item.to) {
+        navigate(item.to);
+      }
+    },
+    [dismissLiveNotice, markNotificationRead, navigate]
+  );
 
   return (
-    <header className="h-16 bg-light-surface-container-lowest border-b border-light-outline-variant px-md md:px-xl flex items-center justify-between gap-sm md:gap-md sticky top-0 z-20">
-      {/* Left: Mobile Menu Button + Brand Logo + Authorized Role Context */}
-      <div className="flex items-center gap-sm md:gap-md min-w-0">
+    <header className="h-16 bg-light-surface-container-lowest/95 backdrop-blur-xs border-b border-light-outline-variant pl-md md:pl-lg pr-sm flex items-center justify-between gap-sm sticky top-0 z-20">
+      {/* Left: Mobile Drawer Button & Route Contextual Action */}
+      <div className="relative z-20 flex items-center gap-xs sm:gap-sm min-w-0">
         {onMenuClick && (
           <button
             type="button"
             onClick={onMenuClick}
             aria-label="Open navigation menu"
-            className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded bg-light-surface-container-low border border-light-outline-variant text-light-on-surface cursor-pointer shrink-0"
+            className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg bg-light-surface-container-low border border-light-outline-variant text-light-on-surface cursor-pointer shrink-0"
           >
-            <span className="material-symbols-outlined text-[22px]">menu</span>
+            <MenuToggleIcon />
           </button>
         )}
 
-        <Link to={getRoleHomeRoute(role)} className="flex items-center gap-xs no-underline group shrink-0">
-          <div className="w-8 h-8 rounded bg-white border border-light-outline-variant p-0.5 flex items-center justify-center shrink-0 shadow-xs group-hover:border-light-primary transition-colors">
-            <img src="/lnbti-emblem.png" alt="LNBTI Emblem" className="w-full h-full object-contain" />
-          </div>
-          <div className="hidden lg:flex flex-col">
-            <span className="font-headline text-title-sm font-bold text-light-on-surface leading-tight">
-              LNBTI
+        {meta.quickAction && (
+          <Link
+            to={meta.quickAction.to}
+            tabIndex={isRoundActive ? -1 : 0}
+            aria-hidden={isRoundActive}
+            className={`hidden lg:inline-flex items-center gap-xs px-sm py-1.5 rounded-md font-label text-label-sm font-semibold no-underline transition-all duration-300 whitespace-nowrap ${
+              meta.quickAction.primary
+                ? 'bg-light-primary text-light-on-primary hover:bg-light-primary-container shadow-xs'
+                : 'bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container'
+            } ${isRoundActive ? 'opacity-0 scale-95 pointer-events-none' : 'opacity-100 scale-100'}`}
+          >
+            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+              {meta.quickAction.icon}
             </span>
-            <span className="text-[10px] text-light-primary font-semibold leading-none">
-              CampusPulse
-            </span>
-          </div>
-        </Link>
-
-        <span className="text-light-outline-variant hidden md:inline">|</span>
-
-        {canSwitchWorkspace ? (
-          <div className="inline-flex items-center gap-xs bg-light-surface-container-low border border-light-outline-variant rounded px-sm py-xs min-w-0">
-            <span className="material-symbols-outlined text-[18px] text-light-primary shrink-0" aria-hidden="true">
-              swap_horiz
-            </span>
-            <label htmlFor="workspace-selector" className="sr-only">
-              Authorized workspace selector
-            </label>
-            <select
-              id="workspace-selector"
-              aria-label="Authorized workspace selector"
-              value={role}
-              onChange={handleWorkspaceChange}
-              className="bg-transparent border-0 p-0 pr-md font-label text-label-md text-light-on-surface focus:ring-0 cursor-pointer outline-none truncate"
-            >
-              {availableRoles.map((r) => (
-                <option key={r} value={r}>
-                  {ROLE_LABELS[r]}
-                </option>
-              ))}
-            </select>
-          </div>
-        ) : (
-          <div className="inline-flex items-center gap-xs bg-light-surface-container-low border border-light-outline-variant rounded px-sm py-xs min-w-0">
-            <span className="material-symbols-outlined text-[16px] text-light-primary shrink-0" aria-hidden="true">
-              verified_user
-            </span>
-            <span className="font-label text-label-md text-light-on-surface font-medium truncate">
-              {ROLE_LABELS[role]}
-            </span>
-          </div>
-        )}
-
-        {user?.is_demo_session && (
-          <span className="hidden xl:inline-flex items-center px-sm py-0.5 rounded-full bg-warning-container text-on-warning-container text-[11px] font-mono font-bold">
-            SANDBOX
-          </span>
+            <span>{meta.quickAction.label}</span>
+          </Link>
         )}
       </div>
 
-      {/* Right Controls: Database Health, Notifications, User Avatar, Theme Toggle & Sign Out */}
-      <div className="flex items-center gap-xs sm:gap-md shrink-0">
-        <DatabaseStatusBadge />
-
-        <Link
-          to="/notifications"
-          aria-label={unreadCount > 0 ? `Open notifications (${unreadCount} unread)` : 'Open notifications'}
-          className="relative inline-flex items-center justify-center w-[40px] h-[40px] rounded bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change no-underline"
-        >
-          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-            notifications
-          </span>
-          {unreadCount > 0 && (
-            <span
-              role="status"
-              aria-label={`${unreadCount} unread notifications`}
-              className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-light-error text-white text-[10px] font-mono font-bold flex items-center justify-center ring-2 ring-light-surface-container-lowest tabular-nums"
-            >
-              {unreadCount > 9 ? '9+' : unreadCount}
-            </span>
-          )}
-        </Link>
-
-        {/* Profile Chip */}
-        <button
-          type="button"
-          onClick={() => (!isStaffWorkspace ? navigate('/my-profile') : null)}
-          className={`flex items-center gap-sm pl-sm border-l border-light-outline-variant text-left bg-transparent border-0 p-0 ${
-            !isStaffWorkspace ? 'cursor-pointer group' : 'cursor-default'
+      {/* Center: Mathematically centered LNBTI Logo + App Name, morphing smoothly into Navigation Details on hover */}
+      <div
+        aria-hidden={isRoundActive}
+        className={`pointer-events-none absolute inset-0 flex items-center justify-center px-14 md:px-24 transition-all duration-300 ease-out z-10 ${
+          isRoundActive ? 'opacity-0 scale-95' : 'opacity-100 scale-100'
+        }`}
+      >
+        <div
+          onMouseEnter={() => setBrandHovered(true)}
+          onMouseLeave={() => setBrandHovered(false)}
+          onFocusCapture={() => setBrandHovered(true)}
+          onBlurCapture={() => setBrandHovered(false)}
+          className={`group relative flex items-center justify-center h-11 min-w-[200px] sm:min-w-[290px] md:min-w-[380px] max-w-[460px] px-md rounded-full border border-transparent hover:border-light-outline-variant hover:bg-light-surface-container-low focus-within:border-light-outline-variant focus-within:bg-light-surface-container-low transition-all duration-300 ease-out overflow-hidden ${
+            isRoundActive ? 'pointer-events-none' : 'pointer-events-auto'
           }`}
+          aria-label={`CampusPulse LNBTI — ${meta.section}: ${meta.title}`}
         >
-          <div className="w-9 h-9 rounded-full bg-light-primary-container text-light-on-primary-container flex items-center justify-center font-label text-label-md font-bold shadow-sm">
-            {userInitial}
-          </div>
-          <div className="hidden sm:flex flex-col">
-            <span className="font-label text-label-md text-light-on-surface font-semibold">
-              {userName}
+          {/* Resting State: Horizontal LNBTI Logo + CampusPulse Text */}
+          <Link
+            to={getRoleHomeRoute(role)}
+            tabIndex={isRoundActive ? -1 : 0}
+            className="flex items-center justify-center gap-sm no-underline whitespace-nowrap transition-all duration-300 ease-out group-hover:-translate-y-8 group-hover:opacity-0 group-hover:scale-95 group-focus-within:-translate-y-8 group-focus-within:opacity-0 group-focus-within:scale-95"
+            aria-label="CampusPulse Home"
+          >
+            <div className="w-8 h-8 rounded bg-white border border-light-outline-variant p-0.5 flex items-center justify-center shrink-0 shadow-xs">
+              <img src="/lnbti-emblem.png" alt="LNBTI Emblem" className="w-full h-full object-contain" />
+            </div>
+            <span className="font-headline text-title-md font-bold text-light-on-surface tracking-tight">
+              CampusPulse
             </span>
-            <span className="font-label text-label-sm text-light-on-surface-variant">
-              {userSubtitle}
+            <span className="text-[10px] font-bold text-white bg-light-primary px-1.5 py-0.5 rounded tracking-wide leading-none">
+              LNBTI
             </span>
+            <span className="hidden md:inline text-light-outline-variant" aria-hidden="true">
+              ·
+            </span>
+            <span className="hidden md:inline font-label text-label-sm text-light-on-surface-variant font-medium">
+              Club &amp; Event Portal
+            </span>
+          </Link>
+
+          {/* Hover / Focus State: Dynamic Navigation Details */}
+          <div
+            key={location.pathname}
+            className="absolute inset-0 flex items-center justify-center gap-sm px-md whitespace-nowrap translate-y-8 opacity-0 scale-95 transition-all duration-300 ease-out group-hover:translate-y-0 group-hover:opacity-100 group-hover:scale-100 group-focus-within:translate-y-0 group-focus-within:opacity-100 group-focus-within:scale-100 pointer-events-none group-hover:pointer-events-auto group-focus-within:pointer-events-auto"
+          >
+            <span
+              className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-light-secondary-container text-light-on-secondary-container shrink-0"
+              aria-hidden="true"
+            >
+              <span className="material-symbols-outlined text-[17px]">{meta.icon}</span>
+            </span>
+            <div className="flex flex-col min-w-0 text-left">
+              <div className="flex items-center gap-1 min-w-0">
+                {meta.sectionTo ? (
+                  <Link
+                    to={meta.sectionTo}
+                    tabIndex={isRoundActive ? -1 : 0}
+                    className="font-label text-[11px] text-light-on-surface-variant hover:text-light-primary no-underline truncate"
+                  >
+                    {meta.section}
+                  </Link>
+                ) : (
+                  <span className="font-label text-[11px] text-light-on-surface-variant truncate">
+                    {meta.section}
+                  </span>
+                )}
+                <span className="text-[11px] text-light-outline" aria-hidden="true">
+                  ›
+                </span>
+                <span className="font-title text-label-md font-semibold text-light-on-surface truncate">
+                  {meta.title}
+                </span>
+              </div>
+              <span className="hidden sm:block font-body text-[11px] text-light-on-surface-variant truncate max-w-[300px]">
+                {meta.subtitle}
+              </span>
+            </div>
           </div>
-        </button>
+        </div>
+      </div>
 
-        {/* Theme Toggle */}
-        <button
-          type="button"
-          onClick={toggleTheme}
-          title={isDark ? 'Switch to Light Theme' : 'Switch to Dark Theme'}
-          aria-label={isDark ? 'Switch to Light Theme' : 'Switch to Dark Theme'}
-          className="inline-flex items-center justify-center w-[36px] h-[36px] rounded bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change cursor-pointer shadow-xs"
-        >
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-            {isDark ? 'light_mode' : 'dark_mode'}
-          </span>
-        </button>
+      {/* Persistent Full-Bar Sequential Notification & Details Round */}
+      <TopBarTicker onSelect={handleSelectTickerItem} />
 
-        {/* Sign Out */}
-        <button
-          type="button"
-          onClick={handleSignOut}
-          title="Sign out of CampusPulse"
-          aria-label="Sign out"
-          className="inline-flex items-center justify-center w-[36px] h-[36px] rounded bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant hover:bg-light-error-container hover:text-light-error transition-colors duration-state-change cursor-pointer"
-        >
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-            logout
-          </span>
-        </button>
+      {/* Far Right Edge: Notifications Menu & Edge-Aligned Live DB Dot */}
+      <div className="relative z-20 flex items-center gap-xs sm:gap-sm shrink-0">
+        <TopBarNotificationMenu
+          open={notifOpen}
+          onOpenChange={setNotifOpen}
+          notifications={notifications}
+          unreadCount={unreadCount}
+          onOpenItem={handleOpenNotifItem}
+          onMarkAllRead={markAllNotificationsRead}
+        />
+        <div className="flex items-center pl-xs">
+          <DatabaseStatusBadge />
+        </div>
       </div>
     </header>
   );

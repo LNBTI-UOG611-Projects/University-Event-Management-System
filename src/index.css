@@ -1,5 +1,9 @@
 @charset "UTF-8";
 
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
 /* Global baseline */
 *, *::before, *::after {
   box-sizing: border-box;
@@ -8,8 +12,159 @@
 body {
   margin: 0;
   padding: 0;
-  background-color: #FAF9FC;
-  color: #1A1C1E;
+  background-color: var(--color-surface, #FAF9FC);
+  color: var(--color-on-surface, #1A1C1E);
   font-family: "Instrument Sans", sans-serif;
   -webkit-font-smoothing: antialiased;
+}
+
+.material-symbols-outlined,
+.material-symbols-rounded,
+.material-symbols-sharp,
+.material-icons {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+}
+
+/* Light Theme Tokens */
+:root {
+  --color-primary: #E6292D;
+  --color-on-primary: #FFFFFF;
+  --color-primary-container: #C41D21;
+  --color-on-primary-container: #FFDAD6;
+  --color-secondary: #653A8F;
+  --color-on-secondary: #FFFFFF;
+  --color-secondary-container: #F3E8FF;
+  --color-on-secondary-container: #2E004E;
+  --color-surface: #FAF9FC;
+  --color-surface-dim: #DAD9DD;
+  --color-surface-bright: #FAF9FC;
+  --color-surface-container-lowest: #FFFFFF;
+  --color-surface-container-low: #F7F5F9;
+  --color-surface-container: #EFECEF;
+  --color-surface-container-high: #E9E5EA;
+  --color-surface-container-highest: #E3DFE4;
+  --color-on-surface: #1A1C1E;
+  --color-surface-variant: #E5E1E6;
+  --color-on-surface-variant: #43474E;
+  --color-outline: #74777F;
+  --color-outline-variant: #E4E1E6;
+}
+
+/* Dark Theme Tokens (LNBTI Crimson & Royal Purple on Charcoal) */
+html.dark,
+:root.dark {
+  --color-primary: #FF4D52;
+  --color-on-primary: #5C0006;
+  --color-primary-container: #990B12;
+  --color-on-primary-container: #FFDAD6;
+  --color-secondary: #C092F6;
+  --color-on-secondary: #3B0764;
+  --color-secondary-container: #48196E;
+  --color-on-secondary-container: #F3E8FF;
+  --color-surface: #111215;
+  --color-surface-dim: #111215;
+  --color-surface-bright: #323338;
+  --color-surface-container-lowest: #18191D;
+  --color-surface-container-low: #1F2025;
+  --color-surface-container: #26272D;
+  --color-surface-container-high: #2E3036;
+  --color-surface-container-highest: #383A41;
+  --color-on-surface: #E3E2E6;
+  --color-surface-variant: #3B3C42;
+  --color-on-surface-variant: #C4C6CF;
+  --color-outline: #8E9199;
+  --color-outline-variant: #343538;
+}
+
+html.dark {
+  color-scheme: dark;
+  background-color: #111215;
+  color: #E3E2E6;
+}
+
+html.dark input,
+html.dark select,
+html.dark textarea {
+  background-color: var(--color-surface-container-lowest) !important;
+  color: var(--color-on-surface) !important;
+  border-color: var(--color-outline-variant) !important;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #8E9199 !important;
+}
+
+/* TopBar Full-Stage Sequential Notification Round — enters from left corner, disappears at right corner */
+@keyframes topbarStageInLeft {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes topbarStageOutRight {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+  82% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(100%, 0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes topbarStageProgress {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.topbar-stage-mask {
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 3%, #000 97%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 3%, #000 97%, transparent 100%);
+}
+
+.animate-stage-in-left {
+  animation: topbarStageInLeft 720ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-stage-out-right {
+  animation: topbarStageOutRight 680ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-stage-progress {
+  transform-origin: left center;
+  animation: topbarStageProgress 3800ms linear forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-stage-in-left,
+  .animate-stage-out-right,
+  .animate-stage-progress {
+    animation-duration: 1ms !important;
+  }
 }

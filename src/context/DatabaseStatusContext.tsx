@@ -1,7 +1,7 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { supabase, isSupabaseConfigured } from '../supabaseClient';
 
-export type DatabaseStatusMode = 'checking' | 'live' | 'fallback';
+export type DatabaseStatusMode = 'checking' | 'live' | 'offline';
 
 export interface TableCheckResult {
   tableName: string;
@@ -19,21 +19,22 @@ export interface DatabaseStatusContextType {
   reason: string;
   tableResults: TableCheckResult[];
   checkHealth: () => Promise<void>;
-  reportFallback: (reason: string) => void;
+  reportOffline: (reason: string) => void;
   reportLiveSuccess: (tableName?: string) => void;
 }
 
 const DatabaseStatusContext = createContext<DatabaseStatusContextType | undefined>(undefined);
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || '';
+const HEALTH_CHECK_TIMEOUT_MS = 6000;
+const HEALTH_POLL_INTERVAL_MS = 60000;
 
-// Module-level bus so non-React services (dataService) can honestly report live vs fallback events
-type DbListener = (mode: 'live' | 'fallback', reason?: string) => void;
+type DbListener = (mode: 'live' | 'offline', reason?: string) => void;
 const dbListeners = new Set<DbListener>();
 
 export const dbHealthBus = {
-  emitFallback(reason: string) {
-    dbListeners.forEach((fn) => fn('fallback', reason));
+  emitOffline(reason: string) {
+    dbListeners.forEach((fn) => fn('offline', reason));
   },
   emitLive() {
     dbListeners.forEach((fn) => fn('live'));
@@ -57,56 +58,113 @@ const MONITORED_TABLES = [
   'profiles',
 ];
 
+function formatHealthError(status: number | undefined, rawMessage: string): string {
+  const lower = rawMessage.toLowerCase();
+  if (status === 540 || lower.includes('paused')) {
+    return 'Supabase project is paused (HTTP 540). Resume it in the Supabase Dashboard.';
+  }
+  if (status === 502 || status === 503 || status === 504) {
+    return `Supabase gateway unavailable (HTTP ${status}). Database may be paused or restarting.`;
+  }
+  if (lower.includes('abort') || lower.includes('timeout')) {
+    return `Supabase health probe timed out after ${HEALTH_CHECK_TIMEOUT_MS / 1000}s (database may be paused or offline).`;
+  }
+  return rawMessage || 'Connection or RLS error';
+}
+
 export const DatabaseStatusProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [status, setStatus] = useState<DatabaseStatusMode>('checking');
   const [latencyMs, setLatencyMs] = useState<number | null>(null);
   const [lastChecked, setLastChecked] = useState<Date | null>(null);
-  const [reason, setReason] = useState<string>('Initializing Supabase connection check...');
+  const [reason, setReason] = useState<string>('Checking Supabase PostgreSQL connection...');
   const [tableResults, setTableResults] = useState<TableCheckResult[]>(
     MONITORED_TABLES.map((t) => ({ tableName: t, status: 'pending' }))
   );
 
-  const checkHealth = useCallback(async () => {
-    setStatus('checking');
+  const statusRef = useRef<DatabaseStatusMode>('checking');
+  const checkingRef = useRef<boolean>(false);
+
+  const updateStatus = useCallback((next: DatabaseStatusMode) => {
+    statusRef.current = next;
+    setStatus(next);
+  }, []);
+
+  const checkHealth = useCallback(async (opts?: { silent?: boolean }) => {
+    if (checkingRef.current) return;
+    checkingRef.current = true;
+
+    if (!opts?.silent) {
+      updateStatus('checking');
+    }
     const start = performance.now();
 
     if (!isSupabaseConfigured) {
-      setStatus('fallback');
+      updateStatus('offline');
       setLatencyMs(null);
       setLastChecked(new Date());
       setReason('Supabase credentials (VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY) are missing or invalid.');
       setTableResults(
         MONITORED_TABLES.map((t) => ({ tableName: t, status: 'error', message: 'Missing API keys' }))
       );
+      checkingRef.current = false;
       return;
     }
+
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      updateStatus('offline');
+      setLatencyMs(null);
+      setLastChecked(new Date());
+      setReason('Browser is offline. Cannot reach Supabase PostgreSQL.');
+      setTableResults(
+        MONITORED_TABLES.map((t) => ({ tableName: t, status: 'error', message: 'Offline' }))
+      );
+      checkingRef.current = false;
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), HEALTH_CHECK_TIMEOUT_MS);
 
     try {
       const checks = await Promise.allSettled(
         MONITORED_TABLES.map((table) =>
-          supabase.from(table).select('id', { count: 'exact', head: true })
+          supabase
+            .from(table)
+            .select('id', { count: 'exact', head: true })
+            .abortSignal(controller.signal)
         )
       );
 
       const elapsed = Math.round(performance.now() - start);
-      setLatencyMs(elapsed);
       setLastChecked(new Date());
 
       const results: TableCheckResult[] = MONITORED_TABLES.map((tableName, idx) => {
         const res = checks[idx];
-        if (res.status === 'fulfilled' && !res.value.error) {
+        if (res.status === 'fulfilled') {
+          const { error, count, status: httpStatus } = res.value;
+          const httpOk = httpStatus >= 200 && httpStatus < 300;
+          if (!error && httpOk && count !== null) {
+            return {
+              tableName,
+              status: 'ok',
+              count,
+              message: 'Accessible',
+            };
+          }
+          const rawMsg = error?.message || (!httpOk ? `HTTP ${httpStatus}` : 'Empty count response');
           return {
             tableName,
-            status: 'ok',
-            count: res.value.count ?? 0,
-            message: 'Accessible',
+            status: 'error',
+            message: formatHealthError(httpStatus, rawMsg),
           };
         }
-        const msg =
-          res.status === 'fulfilled' && res.value.error
-            ? res.value.error.message
-            : 'Connection or RLS error';
-        return { tableName, status: 'error', message: msg };
+        const rejMsg =
+          res.reason instanceof Error ? res.reason.message : String(res.reason || 'Connection error');
+        return {
+          tableName,
+          status: 'error',
+          message: formatHealthError(undefined, rejMsg),
+        };
       });
 
       setTableResults(results);
@@ -115,12 +173,14 @@ export const DatabaseStatusProvider: React.FC<{ children: React.ReactNode }> = (
       const failedCount = results.filter((r) => r.status === 'error').length;
 
       if (!coreEventsOk) {
-        setStatus('fallback');
+        updateStatus('offline');
+        setLatencyMs(null);
         setReason(
-          `Supabase query failed (${results[0].message || 'Schema/RLS error'}). Run supabase_setup.sql and supabase_auth_setup.sql.`
+          `Supabase query failed (${results[0].message || results[2].message || 'Schema/network error'}). Check project status or run supabase_setup.sql.`
         );
       } else if (failedCount > 0) {
-        setStatus('live');
+        updateStatus('live');
+        setLatencyMs(elapsed);
         setReason(
           `Connected (${elapsed}ms). Public tables online; scoped/staff tables (${results
             .filter((r) => r.status === 'error')
@@ -128,37 +188,86 @@ export const DatabaseStatusProvider: React.FC<{ children: React.ReactNode }> = (
             .join(', ')}) require authenticated sign-in or schema update.`
         );
       } else {
-        setStatus('live');
+        updateStatus('live');
+        setLatencyMs(elapsed);
         setReason(`Connected to Supabase PostgreSQL (${elapsed}ms latency). All ${MONITORED_TABLES.length} tables live.`);
       }
-    } catch (err: any) {
-      setStatus('fallback');
+    } catch (err: unknown) {
+      updateStatus('offline');
       setLatencyMs(null);
       setLastChecked(new Date());
-      setReason(err?.message || 'Network error connecting to Supabase cloud endpoint.');
+      const msg = err instanceof Error ? err.message : 'Network error connecting to Supabase cloud endpoint.';
+      setReason(formatHealthError(undefined, msg));
+    } finally {
+      window.clearTimeout(timer);
+      checkingRef.current = false;
     }
-  }, []);
+  }, [updateStatus]);
 
-  const reportFallback = useCallback((fallbackReason: string) => {
-    setStatus('fallback');
-    setReason(fallbackReason);
-  }, []);
+  const reportOffline = useCallback(
+    (offlineReason: string) => {
+      updateStatus('offline');
+      setLatencyMs(null);
+      setLastChecked(new Date());
+      setReason(offlineReason);
+    },
+    [updateStatus]
+  );
 
-  const reportLiveSuccess = useCallback((_tableName?: string) => {
-    setStatus('live');
-  }, []);
+  const reportLiveSuccess = useCallback(
+    (_tableName?: string) => {
+      if (statusRef.current === 'offline') {
+        void checkHealth({ silent: true });
+      }
+    },
+    [checkHealth]
+  );
 
   useEffect(() => {
-    checkHealth();
-    return dbHealthBus.subscribe((mode, msg) => {
-      if (mode === 'fallback' && msg) {
-        setStatus('fallback');
+    void checkHealth();
+
+    const unsub = dbHealthBus.subscribe((mode, msg) => {
+      if (mode === 'offline' && msg) {
+        updateStatus('offline');
+        setLatencyMs(null);
+        setLastChecked(new Date());
         setReason(msg);
-      } else if (mode === 'live') {
-        setStatus('live');
+      } else if (mode === 'live' && statusRef.current === 'offline') {
+        void checkHealth({ silent: true });
       }
     });
-  }, [checkHealth]);
+
+    const intervalId = window.setInterval(() => {
+      if (typeof document === 'undefined' || !document.hidden) {
+        void checkHealth({ silent: true });
+      }
+    }, HEALTH_POLL_INTERVAL_MS);
+
+    const handleFocus = () => {
+      void checkHealth({ silent: true });
+    };
+    const handleOnline = () => {
+      void checkHealth({ silent: true });
+    };
+    const handleOffline = () => {
+      updateStatus('offline');
+      setLatencyMs(null);
+      setLastChecked(new Date());
+      setReason('Network connection lost. Supabase PostgreSQL is unreachable.');
+    };
+
+    window.addEventListener('focus', handleFocus);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+
+    return () => {
+      unsub();
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', handleFocus);
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, [checkHealth, updateStatus]);
 
   return (
     <DatabaseStatusContext.Provider
@@ -170,8 +279,8 @@ export const DatabaseStatusProvider: React.FC<{ children: React.ReactNode }> = (
         lastChecked,
         reason,
         tableResults,
-        checkHealth,
-        reportFallback,
+        checkHealth: () => checkHealth(),
+        reportOffline,
         reportLiveSuccess,
       }}
     >

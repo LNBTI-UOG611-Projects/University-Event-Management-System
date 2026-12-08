@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 
 interface ConfirmModalProps {
   isOpen: boolean;
@@ -7,7 +7,12 @@ interface ConfirmModalProps {
   confirmLabel?: string;
   cancelLabel?: string;
   isDanger?: boolean;
-  onConfirm: () => void;
+  /** Optional prompt input mode (replaces native window.prompt dialogs). */
+  inputLabel?: string;
+  inputPlaceholder?: string;
+  inputDefaultValue?: string;
+  inputRequired?: boolean;
+  onConfirm: (inputValue?: string) => void;
   onCancel: () => void;
 }
 
@@ -18,9 +23,21 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   confirmLabel = 'Confirm',
   cancelLabel = 'Cancel',
   isDanger = false,
+  inputLabel,
+  inputPlaceholder,
+  inputDefaultValue = '',
+  inputRequired = false,
   onConfirm,
   onCancel,
 }) => {
+  const [inputValue, setInputValue] = useState(inputDefaultValue);
+
+  useEffect(() => {
+    if (isOpen) {
+      setInputValue(inputDefaultValue);
+    }
+  }, [isOpen, inputDefaultValue]);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onCancel();
@@ -36,6 +53,14 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   }, [isOpen, onCancel]);
 
   if (!isOpen) return null;
+
+  const isInputMode = inputLabel !== undefined;
+  const confirmDisabled = isInputMode && inputRequired && !inputValue.trim();
+
+  const handleConfirm = () => {
+    if (confirmDisabled) return;
+    onConfirm(isInputMode ? inputValue.trim() : undefined);
+  };
 
   return (
     <div
@@ -71,6 +96,22 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
           </div>
         </div>
 
+        {isInputMode && (
+          <label className="flex flex-col gap-xs">
+            <span className="font-label text-label-sm font-semibold text-light-on-surface">
+              {inputLabel}
+            </span>
+            <textarea
+              rows={3}
+              autoFocus
+              value={inputValue}
+              onChange={(e) => setInputValue(e.target.value)}
+              placeholder={inputPlaceholder}
+              className="w-full px-md py-sm rounded border border-light-outline bg-light-surface-container-lowest font-body text-body-md text-light-on-surface focus:outline-none focus:border-light-primary resize-y"
+            />
+          </label>
+        )}
+
         <div className="flex items-center justify-end gap-sm pt-sm border-t border-light-outline-variant">
           <button
             type="button"
@@ -81,8 +122,9 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
           </button>
           <button
             type="button"
-            onClick={onConfirm}
-            className={`px-lg py-sm rounded font-label text-label-md font-semibold cursor-pointer border-0 transition-colors ${
+            disabled={confirmDisabled}
+            onClick={handleConfirm}
+            className={`px-lg py-sm rounded font-label text-label-md font-semibold cursor-pointer border-0 transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
               isDanger
                 ? 'bg-light-error text-white hover:bg-red-700'
                 : 'bg-light-primary text-light-on-primary hover:bg-light-primary-container'
