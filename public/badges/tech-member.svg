@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 140" fill="none">
+  <defs>
+    <linearGradient id="silverRim" x1="18" y1="14" x2="122" y2="126" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="30%" stop-color="#CBD5E1"/>
+      <stop offset="65%" stop-color="#64748B"/>
+      <stop offset="100%" stop-color="#E2E8F0"/>
+    </linearGradient>
+    <linearGradient id="cobaltEnamel" x1="26" y1="22" x2="114" y2="118" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563EB"/>
+      <stop offset="55%" stop-color="#1E3A8A"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <linearGradient id="goldBolt" x1="56" y1="38" x2="86" y2="92" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FEF3C7"/>
+      <stop offset="50%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#B45309"/>
+    </linearGradient>
+    <linearGradient id="gloss" x1="70" y1="18" x2="70" y2="76" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <!-- Octagonal metallic bezel -->
+  <polygon points="48,12 92,12 128,48 128,92 92,128 48,128 12,92 12,48" fill="url(#silverRim)"/>
+  <polygon points="50,17 90,17 123,50 123,90 90,123 50,123 17,90 17,50" fill="url(#cobaltEnamel)"/>
+  <!-- Inner engraved precision ring -->
+  <polygon points="52,23 88,23 117,52 117,88 88,117 52,117 23,88 23,52" stroke="#93C5FD" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="3 3"/>
+  <!-- Upper enamel specular gloss -->
+  <path d="M50 17H90L123 50V58C105 68 88 72 70 72C52 72 35 68 17 58V50L50 17Z" fill="url(#gloss)"/>
+  <!-- Circuit cardinal traces -->
+  <path d="M70 29V40M70 100V111M29 70H40M100 70H111" stroke="#60A5FA" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="70" cy="27" r="2.8" fill="#E0F2FE"/>
+  <circle cx="70" cy="113" r="2.8" fill="#E0F2FE"/>
+  <circle cx="27" cy="70" r="2.8" fill="#E0F2FE"/>
+  <circle cx="113" cy="70" r="2.8" fill="#E0F2FE"/>
+  <!-- Central ring & metallic gold emblem -->
+  <circle cx="70" cy="70" r="26" fill="#0F172A" fill-opacity="0.55" stroke="url(#silverRim)" stroke-width="2.5"/>
+  <path d="M73 48L57 71H68.5L66.5 92L83 68.5H71.5L73 48Z" fill="url(#goldBolt)"/>
+  <!-- Corner star accents -->
+  <circle cx="43" cy="43" r="2" fill="#FDE68A"/>
+  <circle cx="97" cy="43" r="2" fill="#FDE68A"/>
+  <circle cx="43" cy="97" r="2" fill="#FDE68A"/>
+  <circle cx="97" cy="97" r="2" fill="#FDE68A"/>
+</svg>
