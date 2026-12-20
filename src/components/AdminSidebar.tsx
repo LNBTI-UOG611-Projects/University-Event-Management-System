@@ -7,7 +7,8 @@ const NAV_ITEMS: SidebarNavItem[] = [
   { label: 'Official Records', to: '/admin/records', icon: 'account_balance' },
   { label: 'Roles & Permissions', to: '/admin/roles', icon: 'admin_panel_settings' },
   { label: 'Merchants & Devices', to: '/admin/merchants', icon: 'point_of_sale' },
-  { label: 'Roster & System Config', to: '/admin/governance', icon: 'tune' },
+  { label: 'Student Roster', to: '/admin/roster', icon: 'school' },
+  { label: 'System Config', to: '/admin/config', icon: 'tune' },
   { label: 'System Audits', to: '/admin/audits', icon: 'history' },
 ];
 

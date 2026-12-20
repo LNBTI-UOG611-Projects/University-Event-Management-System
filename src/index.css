@@ -4,18 +4,135 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Global baseline */
-*, *::before, *::after {
-  box-sizing: border-box;
+/* Light Theme Tokens (Architectural Neutral + LNBTI Crimson & Royal Purple) */
+:root {
+  --rgb-primary: 217 35 45;
+  --rgb-on-primary: 255 255 255;
+  --rgb-primary-container: 185 28 28;
+  --rgb-on-primary-container: 255 241 242;
+  --rgb-secondary: 101 58 143;
+  --rgb-on-secondary: 255 255 255;
+  --rgb-secondary-container: 243 232 255;
+  --rgb-on-secondary-container: 59 7 100;
+
+  --rgb-surface: 249 250 251;
+  --rgb-surface-dim: 229 231 235;
+  --rgb-surface-bright: 255 255 255;
+  --rgb-surface-container-lowest: 255 255 255;
+  --rgb-surface-container-low: 243 244 246;
+  --rgb-surface-container: 237 239 242;
+  --rgb-surface-container-high: 229 231 235;
+  --rgb-surface-container-highest: 220 223 228;
+  --rgb-on-surface: 17 24 39;
+  --rgb-surface-variant: 229 231 235;
+  --rgb-on-surface-variant: 75 85 99;
+  --rgb-outline: 156 163 175;
+  --rgb-outline-variant: 229 231 235;
+
+  --rgb-success: 21 128 61;
+  --rgb-on-success: 255 255 255;
+  --rgb-success-container: 220 252 231;
+  --rgb-on-success-container: 20 83 45;
+
+  --rgb-warning: 180 83 9;
+  --rgb-on-warning: 255 255 255;
+  --rgb-warning-container: 254 243 199;
+  --rgb-on-warning-container: 120 53 15;
+
+  --rgb-info: 29 78 216;
+  --rgb-on-info: 255 255 255;
+  --rgb-info-container: 219 234 254;
+  --rgb-on-info-container: 30 58 138;
+
+  --rgb-error: 185 28 28;
+  --rgb-on-error: 255 255 255;
+  --rgb-error-container: 254 226 226;
+  --rgb-on-error-container: 127 29 29;
+
+  /* Raw CSS aliases for non-Tailwind consumers */
+  --color-primary: rgb(var(--rgb-primary));
+  --color-surface: rgb(var(--rgb-surface));
+  --color-surface-container-lowest: rgb(var(--rgb-surface-container-lowest));
+  --color-on-surface: rgb(var(--rgb-on-surface));
+  --color-outline-variant: rgb(var(--rgb-outline-variant));
 }
 
-body {
-  margin: 0;
-  padding: 0;
-  background-color: var(--color-surface, #FAF9FC);
-  color: var(--color-on-surface, #1A1C1E);
-  font-family: "Instrument Sans", sans-serif;
-  -webkit-font-smoothing: antialiased;
+/* Dark Theme Tokens (Obsidian Charcoal + Crisp High-Contrast Semantics) */
+html.dark,
+:root.dark {
+  color-scheme: dark;
+
+  --rgb-primary: 229 57 53;
+  --rgb-on-primary: 255 255 255;
+  --rgb-primary-container: 198 40 40;
+  --rgb-on-primary-container: 255 235 238;
+  --rgb-secondary: 167 139 250;
+  --rgb-on-secondary: 24 10 46;
+  --rgb-secondary-container: 59 35 88;
+  --rgb-on-secondary-container: 233 213 255;
+
+  --rgb-surface: 15 16 19;
+  --rgb-surface-dim: 12 13 16;
+  --rgb-surface-bright: 38 40 48;
+  --rgb-surface-container-lowest: 23 24 28;
+  --rgb-surface-container-low: 30 32 38;
+  --rgb-surface-container: 38 40 48;
+  --rgb-surface-container-high: 47 50 59;
+  --rgb-surface-container-highest: 57 60 71;
+  --rgb-on-surface: 243 244 246;
+  --rgb-surface-variant: 47 50 59;
+  --rgb-on-surface-variant: 156 163 175;
+  --rgb-outline: 107 114 128;
+  --rgb-outline-variant: 45 48 57;
+
+  --rgb-success: 74 222 128;
+  --rgb-on-success: 5 46 22;
+  --rgb-success-container: 20 51 35;
+  --rgb-on-success-container: 134 239 172;
+
+  --rgb-warning: 251 191 36;
+  --rgb-on-warning: 38 24 5;
+  --rgb-warning-container: 59 42 15;
+  --rgb-on-warning-container: 253 230 138;
+
+  --rgb-info: 96 165 250;
+  --rgb-on-info: 15 23 42;
+  --rgb-info-container: 23 39 68;
+  --rgb-on-info-container: 191 219 254;
+
+  --rgb-error: 248 113 113;
+  --rgb-on-error: 69 10 10;
+  --rgb-error-container: 66 24 27;
+  --rgb-on-error-container: 254 202 202;
+}
+
+@layer base {
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: rgb(var(--rgb-surface));
+    color: rgb(var(--rgb-on-surface));
+    font-family: "Instrument Sans", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Clean native form defaults without !important so Tailwind focus/error states always win */
+  html.dark input:not([type='checkbox']):not([type='radio']),
+  html.dark select,
+  html.dark textarea {
+    background-color: rgb(var(--rgb-surface-container-lowest));
+    color: rgb(var(--rgb-on-surface));
+    border-color: rgb(var(--rgb-outline-variant));
+  }
+
+  html.dark input::placeholder,
+  html.dark textarea::placeholder {
+    color: rgb(var(--rgb-on-surface-variant) / 0.7);
+  }
 }
 
 .material-symbols-outlined,
@@ -31,76 +148,6 @@ body {
   white-space: nowrap;
   direction: ltr;
   vertical-align: middle;
-}
-
-/* Light Theme Tokens */
-:root {
-  --color-primary: #E6292D;
-  --color-on-primary: #FFFFFF;
-  --color-primary-container: #C41D21;
-  --color-on-primary-container: #FFDAD6;
-  --color-secondary: #653A8F;
-  --color-on-secondary: #FFFFFF;
-  --color-secondary-container: #F3E8FF;
-  --color-on-secondary-container: #2E004E;
-  --color-surface: #FAF9FC;
-  --color-surface-dim: #DAD9DD;
-  --color-surface-bright: #FAF9FC;
-  --color-surface-container-lowest: #FFFFFF;
-  --color-surface-container-low: #F7F5F9;
-  --color-surface-container: #EFECEF;
-  --color-surface-container-high: #E9E5EA;
-  --color-surface-container-highest: #E3DFE4;
-  --color-on-surface: #1A1C1E;
-  --color-surface-variant: #E5E1E6;
-  --color-on-surface-variant: #43474E;
-  --color-outline: #74777F;
-  --color-outline-variant: #E4E1E6;
-}
-
-/* Dark Theme Tokens (LNBTI Crimson & Royal Purple on Charcoal) */
-html.dark,
-:root.dark {
-  --color-primary: #FF4D52;
-  --color-on-primary: #5C0006;
-  --color-primary-container: #990B12;
-  --color-on-primary-container: #FFDAD6;
-  --color-secondary: #C092F6;
-  --color-on-secondary: #3B0764;
-  --color-secondary-container: #48196E;
-  --color-on-secondary-container: #F3E8FF;
-  --color-surface: #111215;
-  --color-surface-dim: #111215;
-  --color-surface-bright: #323338;
-  --color-surface-container-lowest: #18191D;
-  --color-surface-container-low: #1F2025;
-  --color-surface-container: #26272D;
-  --color-surface-container-high: #2E3036;
-  --color-surface-container-highest: #383A41;
-  --color-on-surface: #E3E2E6;
-  --color-surface-variant: #3B3C42;
-  --color-on-surface-variant: #C4C6CF;
-  --color-outline: #8E9199;
-  --color-outline-variant: #343538;
-}
-
-html.dark {
-  color-scheme: dark;
-  background-color: #111215;
-  color: #E3E2E6;
-}
-
-html.dark input,
-html.dark select,
-html.dark textarea {
-  background-color: var(--color-surface-container-lowest) !important;
-  color: var(--color-on-surface) !important;
-  border-color: var(--color-outline-variant) !important;
-}
-
-html.dark input::placeholder,
-html.dark textarea::placeholder {
-  color: #8E9199 !important;
 }
 
 /* TopBar Full-Stage Sequential Notification Round — enters from left corner, disappears at right corner */

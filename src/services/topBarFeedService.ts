@@ -368,7 +368,7 @@ async function fetchAdminFeed(): Promise<TopBarTickerItem[]> {
       subtitle: `${openSupport[0].category} · ${openSupport[0].subject}`,
       icon: 'support_agent',
       tone: 'warning',
-      to: '/admin/governance',
+      to: '/admin/config?tab=support',
     });
   }
 
@@ -394,7 +394,7 @@ async function fetchAdminFeed(): Promise<TopBarTickerItem[]> {
       subtitle: pendingRoster[0].full_name,
       icon: 'badge',
       tone: 'info',
-      to: '/admin/governance',
+      to: '/admin/roster',
     });
   }
 

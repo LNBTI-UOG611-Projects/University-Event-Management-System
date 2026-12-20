@@ -546,7 +546,10 @@ export const adminService = {
     if (!ensureSupabase('getStudentRoster')) return [];
     return cachedRead('admin:roster', ['admin'], async () => {
       try {
-        const { data, error } = await supabase.from('student_roster').select('*');
+        const { data, error } = await supabase
+          .from('student_roster')
+          .select('*')
+          .order('created_at', { ascending: false });
         if (recordDbResult(error, 'getStudentRoster') && data) {
           return data as StudentRosterEntry[];
         }
@@ -555,6 +558,36 @@ export const adminService = {
       }
       return [];
     });
+  },
+
+  async addRosterEntry(
+    entry: Omit<StudentRosterEntry, 'id'>
+  ): Promise<{ entry?: StudentRosterEntry; error?: string }> {
+    if (!ensureSupabase('addRosterEntry')) {
+      return { error: 'Database connection is unavailable.' };
+    }
+    const newRow: StudentRosterEntry = {
+      ...entry,
+      id: `ros-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+    };
+    try {
+      const { error } = await supabase.from('student_roster').insert([newRow]);
+      if (error) {
+        recordDbResult(error, 'addRosterEntry');
+        if (error.code === '23505') {
+          return { error: 'A student with that Student ID or university email already exists.' };
+        }
+        return { error: error.message || 'Could not add student to roster.' };
+      }
+      recordDbResult(null, 'addRosterEntry');
+    } catch (e) {
+      recordDbResult(e, 'addRosterEntry exception');
+      return { error: 'Unexpected error while saving student record.' };
+    }
+    await adminService.logAuditEvent(`Added Student Roster Record (${newRow.full_name})`, newRow.student_id);
+    invalidateCache('admin');
+    emitChange('admin');
+    return { entry: newRow };
   },
 
   async addRosterEntries(entries: Array<Omit<StudentRosterEntry, 'id'>>): Promise<number> {
@@ -572,7 +605,37 @@ export const adminService = {
     }
     await adminService.logAuditEvent(`Imported ${newRows.length} Student Roster Records`, 'ROSTER-CSV');
     invalidateCache('admin');
+    emitChange('admin');
     return newRows.length;
+  },
+
+  async updateRosterEntry(
+    id: string,
+    updates: Partial<Omit<StudentRosterEntry, 'id'>>
+  ): Promise<{ ok: boolean; error?: string }> {
+    if (!ensureSupabase('updateRosterEntry')) {
+      return { ok: false, error: 'Database connection is unavailable.' };
+    }
+    try {
+      const { error } = await supabase.from('student_roster').update(updates).eq('id', id);
+      if (error) {
+        recordDbResult(error, 'updateRosterEntry');
+        if (error.code === '23505') {
+          return { ok: false, error: 'Another student already uses that Student ID or email.' };
+        }
+        return { ok: false, error: error.message || 'Could not update student record.' };
+      }
+      recordDbResult(null, 'updateRosterEntry');
+    } catch (e) {
+      recordDbResult(e, 'updateRosterEntry exception');
+      return { ok: false, error: 'Unexpected error while updating student record.' };
+    }
+    const target = updates.student_id || id;
+    const detail = updates.status ? `Updated Student Roster Record (${updates.status})` : 'Updated Student Roster Record';
+    await adminService.logAuditEvent(detail, target);
+    invalidateCache('admin');
+    emitChange('admin');
+    return { ok: true };
   },
 
   async toggleRosterStatus(id: string): Promise<boolean> {
@@ -580,21 +643,74 @@ export const adminService = {
     try {
       const { data: current } = await supabase
         .from('student_roster')
-        .select('status')
+        .select('status, student_id')
         .eq('id', id)
         .maybeSingle();
-      const nextStatus = current?.status === 'Verified' ? 'Suspended' : 'Verified';
+      const nextStatus: StudentRosterEntry['status'] =
+        current?.status === 'Verified' ? 'Suspended' : 'Verified';
       const { error } = await supabase
         .from('student_roster')
         .update({ status: nextStatus })
         .eq('id', id);
       const ok = recordDbResult(error, 'toggleRosterStatus');
-      if (ok) emitChange('admin');
+      if (ok) {
+        await adminService.logAuditEvent(
+          `Set Student Roster Status to ${nextStatus}`,
+          current?.student_id || id
+        );
+        invalidateCache('admin');
+        emitChange('admin');
+      }
       return ok;
     } catch (e) {
       recordDbResult(e, 'toggleRosterStatus exception');
       return false;
     }
+  },
+
+  async bulkUpdateRosterStatus(
+    ids: string[],
+    status: StudentRosterEntry['status']
+  ): Promise<number> {
+    if (!ensureSupabase('bulkUpdateRosterStatus') || ids.length === 0) return 0;
+    try {
+      const { error } = await supabase
+        .from('student_roster')
+        .update({ status })
+        .in('id', ids);
+      if (!recordDbResult(error, 'bulkUpdateRosterStatus')) return 0;
+    } catch (e) {
+      recordDbResult(e, 'bulkUpdateRosterStatus exception');
+      return 0;
+    }
+    await adminService.logAuditEvent(
+      `Bulk Updated ${ids.length} Student Roster Records to ${status}`,
+      'ROSTER-BULK'
+    );
+    invalidateCache('admin');
+    emitChange('admin');
+    return ids.length;
+  },
+
+  async deleteRosterEntries(ids: string[]): Promise<number> {
+    if (!ensureSupabase('deleteRosterEntries') || ids.length === 0) return 0;
+    try {
+      const { error } = await supabase
+        .from('student_roster')
+        .delete()
+        .in('id', ids);
+      if (!recordDbResult(error, 'deleteRosterEntries')) return 0;
+    } catch (e) {
+      recordDbResult(e, 'deleteRosterEntries exception');
+      return 0;
+    }
+    await adminService.logAuditEvent(
+      `Removed ${ids.length} Student Roster ${ids.length === 1 ? 'Record' : 'Records'}`,
+      ids.length === 1 ? ids[0] : 'ROSTER-BULK'
+    );
+    invalidateCache('admin');
+    emitChange('admin');
+    return ids.length;
   },
 
   async getSystemConfig(): Promise<SystemConfigSettings> {
@@ -618,19 +734,37 @@ export const adminService = {
 
   async updateSystemConfig(updates: Partial<SystemConfigSettings>): Promise<SystemConfigSettings> {
     const current = await adminService.getSystemConfig();
-    const merged: SystemConfigSettings = { ...current, ...updates };
+    const merged: SystemConfigSettings = {
+      payment_hold_minutes: updates.payment_hold_minutes ?? current.payment_hold_minutes,
+      qr_ttl_seconds: updates.qr_ttl_seconds ?? current.qr_ttl_seconds,
+      refund_window_hours: updates.refund_window_hours ?? current.refund_window_hours,
+      reward_tokens_per_event: updates.reward_tokens_per_event ?? current.reward_tokens_per_event,
+      allow_external_registrations:
+        updates.allow_external_registrations ?? current.allow_external_registrations,
+      updated_at: new Date().toISOString(),
+    };
     if (ensureSupabase('updateSystemConfig')) {
       try {
-        const { error } = await supabase.from('system_config').upsert({ id: 'global', ...merged });
+        const { error } = await supabase.from('system_config').upsert({
+          id: 'global',
+          payment_hold_minutes: merged.payment_hold_minutes,
+          qr_ttl_seconds: merged.qr_ttl_seconds,
+          refund_window_hours: merged.refund_window_hours,
+          reward_tokens_per_event: merged.reward_tokens_per_event,
+          allow_external_registrations: merged.allow_external_registrations,
+          updated_at: merged.updated_at,
+        });
         recordDbResult(error, 'updateSystemConfig');
       } catch (e) {
         recordDbResult(e, 'updateSystemConfig exception');
       }
     }
     await adminService.logAuditEvent(
-      `Updated Global System Config (Hold: ${merged.payment_hold_minutes}m, QR TTL: ${merged.qr_ttl_seconds}s)`,
+      `Updated Global System Config (Hold: ${merged.payment_hold_minutes}m, QR TTL: ${merged.qr_ttl_seconds}s, Refund: ${merged.refund_window_hours}h, Tokens: ${merged.reward_tokens_per_event}, External: ${merged.allow_external_registrations ? 'On' : 'Off'})`,
       'SYS-CONFIG'
     );
+    invalidateCache('admin');
+    emitChange('admin');
     return merged;
   },
 
@@ -677,7 +811,7 @@ export const adminService = {
         description: `${req.subject} (${req.user_email})`,
         type: 'warning',
         icon: 'support_agent',
-        link: '/admin/governance',
+        link: '/admin/config?tab=support',
       });
     }
     emitChange('admin');

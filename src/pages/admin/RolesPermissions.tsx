@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AdminLayout } from '../../components/AdminLayout';
+import { StatusChip } from '../../components/StatusChip';
+import { TableSkeleton } from '../../components/LoadingSkeleton';
 import { RoleAssignment } from '../../types';
 import { dataService } from '../../services/dataService';
 import { ConfirmModal } from '../../components/ConfirmModal';
@@ -71,7 +73,7 @@ export const RolesPermissions: React.FC = () => {
 
   return (
     <AdminLayout>
-      <main className="p-lg md:p-xl max-w-[1400px] w-full mx-auto flex flex-col gap-xl">
+      <main className="p-lg md:p-xl max-w-7xl w-full mx-auto flex flex-col gap-xl">
         <header className="flex flex-col md:flex-row md:items-center justify-between gap-md">
           <div className="flex flex-col gap-xs">
             <h1 className="font-headline text-headline-lg text-light-on-surface font-semibold m-0">
@@ -91,24 +93,24 @@ export const RolesPermissions: React.FC = () => {
           </button>
         </header>
 
-        <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md shadow-sm overflow-hidden">
+        {loading ? (
+          <TableSkeleton rows={5} columns={6} />
+        ) : (
+        <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-light-outline-variant bg-light-surface-container-low/50 text-light-on-surface-variant font-label text-label-sm">
                   <th className="px-md py-md">Assignee</th>
                   <th className="px-md py-md">ID / Account</th>
-                  <th className="px-md py-md">Granted Role</th>
-                  <th className="px-md py-md">Governance Scope</th>
+                  <th className="px-md py-md">Role</th>
+                  <th className="px-md py-md">Scope</th>
                   <th className="px-md py-md">Status</th>
                   <th className="px-md py-md text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-light-outline-variant">
-                {loading ? (
-                  <tr><td colSpan={6} className="p-xl text-center">Loading RBAC ledger...</td></tr>
-                ) : (
-                  assignments.map((item) => (
+                {assignments.map((item) => (
                     <tr key={item.id} className="hover:bg-light-surface-container-low/30">
                       <td className="px-md py-md font-title text-title-md text-light-on-surface font-medium">
                         {item.name}
@@ -123,9 +125,7 @@ export const RolesPermissions: React.FC = () => {
                         {item.scope}
                       </td>
                       <td className="px-md py-md">
-                        <span className="px-sm py-0.5 rounded-full bg-info-container text-on-info-container font-label text-label-sm">
-                          {item.status}
-                        </span>
+                        <StatusChip label={item.status} status={item.status} />
                       </td>
                       <td className="px-md py-md text-right whitespace-nowrap">
                         <div className="inline-flex gap-xs">
@@ -134,7 +134,7 @@ export const RolesPermissions: React.FC = () => {
                             onClick={() => setEditingRole({ ...item })}
                             className="px-sm py-xs rounded border border-light-outline-variant bg-transparent font-label text-label-sm cursor-pointer"
                           >
-                            Manage Scope
+                            Edit
                           </button>
                           <button
                             type="button"
@@ -146,12 +146,12 @@ export const RolesPermissions: React.FC = () => {
                         </div>
                       </td>
                     </tr>
-                  ))
-                )}
+                  ))}
               </tbody>
             </table>
           </div>
         </section>
+        )}
 
         {showGrantModal && (
           <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-md">

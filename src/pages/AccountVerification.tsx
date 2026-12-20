@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { useAuth, getRoleHomeRoute, UserRole } from '../context/AuthContext';
+import { StatusChip } from '../components/StatusChip';
 
 export const AccountVerification: React.FC = () => {
   const location = useLocation();
@@ -57,42 +58,30 @@ export const AccountVerification: React.FC = () => {
 
   return (
     <main className="min-h-screen flex flex-col items-center justify-center p-md md:p-xl bg-light-surface gap-xl font-body">
-      <div className="flex flex-col items-center gap-xs text-center">
-        <div className="bg-white px-md py-sm rounded-lg border border-light-outline-variant shadow-sm inline-flex items-center justify-center">
-          <img
-            src="/lnbti-logo.png"
-            alt="LNBTI - Lanka Nippon BizTech Institute"
-            className="h-12 max-w-[260px] object-contain"
-          />
+      <div className="flex items-center gap-sm">
+        <div className="w-9 h-9 rounded bg-white border border-light-outline-variant p-1 flex items-center justify-center shrink-0">
+          <img src="/lnbti-emblem.png" alt="LNBTI Emblem" className="w-full h-full object-contain" />
         </div>
-        <div className="flex items-center gap-xs mt-xs">
-          <span className="font-headline text-title-lg text-light-on-surface font-bold tracking-tight">
-            CampusPulse
-          </span>
-          <span className="text-[11px] font-bold text-white bg-light-primary px-1.5 py-0.5 rounded tracking-wide">
-            {isVerified ? 'LNBTI VERIFIED' : 'VERIFICATION'}
-          </span>
-        </div>
+        <span className="font-headline text-title-md text-light-on-surface font-bold tracking-tight">
+          CampusPulse
+        </span>
       </div>
 
-      <section className="w-full max-w-[480px] bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-xl flex flex-col gap-lg shadow-sm text-center">
+      <section className="w-full max-w-[460px] bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-xl flex flex-col gap-lg text-center">
         <div className="flex flex-col items-center gap-sm">
           <div
-            className={`w-16 h-16 rounded-full flex items-center justify-center ${
-              isVerified ? 'bg-success-container text-success' : 'bg-warning-container text-warning'
+            className={`w-14 h-14 rounded-full flex items-center justify-center ${
+              isVerified ? 'bg-success-container text-on-success-container' : 'bg-warning-container text-on-warning-container'
             }`}
           >
-            <span className="material-symbols-outlined text-[36px]">
+            <span className="material-symbols-outlined text-[30px]">
               {isVerified ? 'check_circle' : 'mark_email_unread'}
             </span>
           </div>
-          <span
-            className={`inline-flex items-center px-sm py-xs rounded-full text-label-sm font-label font-semibold ${
-              isVerified ? 'bg-success-container text-success' : 'bg-warning-container text-on-warning-container'
-            }`}
-          >
-            {isVerified ? `Account Activated · ${role.toUpperCase()}` : 'Verification Pending'}
-          </span>
+          <StatusChip
+            label={isVerified ? `Verified · ${role}` : 'Verification pending'}
+            status={isVerified ? 'verified' : 'pending'}
+          />
           <h1 className="font-headline text-headline-md text-light-on-surface font-bold mt-xs">
             {isVerified ? `Welcome, ${fullName.split(' ')[0]}!` : 'Verify Your Campus Email'}
           </h1>

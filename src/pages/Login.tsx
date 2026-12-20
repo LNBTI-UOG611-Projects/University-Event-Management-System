@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth, UserRole, getRoleHomeRoute, isDemoModeEnabled } from '../context/AuthContext';
-import { useTheme } from '../context/ThemeContext';
-import { DatabaseStatusBadge } from '../components/DatabaseStatusBadge';
 
 export const Login: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -16,7 +14,6 @@ export const Login: React.FC = () => {
   const [showDemoAccounts, setShowDemoAccounts] = useState(false);
   const navigate = useNavigate();
   const { signIn, signInDemoPreset, resetPassword } = useAuth();
-  const { isDark, toggleTheme } = useTheme();
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,12 +60,12 @@ export const Login: React.FC = () => {
     if (res.success) {
       setResetStatus({
         type: 'success',
-        text: `Password reset instructions dispatched to ${(resetEmail || email).trim()}.`,
+        text: `Reset instructions sent to ${(resetEmail || email).trim()}.`,
       });
     } else {
       setResetStatus({
         type: 'error',
-        text: res.error || 'Could not dispatch reset instructions.',
+        text: res.error || 'Could not send reset instructions.',
       });
     }
   };
@@ -76,84 +73,97 @@ export const Login: React.FC = () => {
   const quickRoles: Array<{ label: string; email: string; role: UserRole; icon: string }> = [
     { label: 'Student', email: 'nethmi.p@university.edu', role: 'student', icon: 'person' },
     { label: 'Club Officer', email: 'organizer@university.edu', role: 'organizer', icon: 'sports_score' },
-    { label: 'Committee (Treasurer)', email: 'chamod.p@university.edu', role: 'committee', icon: 'fact_check' },
-    { label: 'Lecturer Coordinator', email: 'kavinda.s@university.edu', role: 'coordinator', icon: 'co_present' },
-    { label: 'University Authority', email: 'maheshika.p@university.edu', role: 'authority', icon: 'verified_user' },
-    { label: 'Verification Staff', email: 'rohan.v@university.edu', role: 'verification', icon: 'task_alt' },
-    { label: 'Central Admin', email: 'amila.d@university.edu', role: 'admin', icon: 'admin_panel_settings' },
+    { label: 'Committee', email: 'chamod.p@university.edu', role: 'committee', icon: 'fact_check' },
+    { label: 'Coordinator', email: 'kavinda.s@university.edu', role: 'coordinator', icon: 'co_present' },
+    { label: 'Higher Authority', email: 'maheshika.p@university.edu', role: 'authority', icon: 'verified_user' },
+    { label: 'Verification', email: 'rohan.v@university.edu', role: 'verification', icon: 'task_alt' },
+    { label: 'Admin', email: 'amila.d@university.edu', role: 'admin', icon: 'admin_panel_settings' },
   ];
 
   return (
-    <main className="min-h-screen relative flex flex-col items-center justify-center p-md md:p-xl bg-light-surface gap-lg font-body">
-      <div className="absolute top-md right-md flex items-center gap-sm">
-        <DatabaseStatusBadge />
-        <button
-          type="button"
-          onClick={toggleTheme}
-          title={isDark ? 'Switch to Light Theme' : 'Switch to Dark Theme'}
-          aria-label={isDark ? 'Switch to Light Theme' : 'Switch to Dark Theme'}
-          className="inline-flex items-center justify-center w-[40px] h-[40px] rounded-full bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-container-low transition-colors shadow-xs cursor-pointer"
-        >
-          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-            {isDark ? 'light_mode' : 'dark_mode'}
-          </span>
-        </button>
-      </div>
+    <main className="relative min-h-screen w-full overflow-hidden bg-[#0B0D12] font-body flex flex-col justify-between">
+      {/* Full-Bleed LNBTI Main Building Photography */}
+      <img
+        src="/lnbti-campus-bg.jpg"
+        alt=""
+        aria-hidden="true"
+        fetchPriority="high"
+        className="fixed inset-0 w-full h-full object-cover object-[35%_45%] select-none pointer-events-none"
+      />
 
-      {/* Brand Mark */}
-      <div className="flex flex-col items-center gap-xs text-center mt-xl sm:mt-0">
-        <div className="bg-white px-md py-sm rounded-lg border border-light-outline-variant shadow-sm inline-flex items-center justify-center">
-          <img
-            src="/lnbti-logo.png"
-            alt="LNBTI - Lanka Nippon BizTech Institute"
-            className="h-12 max-w-[260px] object-contain"
-          />
-        </div>
-        <div className="flex items-center gap-xs mt-xs">
-          <span className="font-headline text-title-lg text-light-on-surface font-bold tracking-tight">
-            CampusPulse
-          </span>
-          <span className="text-[11px] font-bold text-white bg-light-primary px-1.5 py-0.5 rounded tracking-wide">
-            LNBTI PORTAL
-          </span>
-        </div>
-        <span className="font-label text-label-sm text-light-on-surface-variant">
-          Japanese IT University · Club &amp; Event Governance
-        </span>
-      </div>
+      {/* Balanced Multi-Layer Architectural Scrim — keeps the campus vivid while anchoring glass depth */}
+      <div
+        aria-hidden="true"
+        className="fixed inset-0 pointer-events-none bg-gradient-to-r from-[#0A0C10]/45 via-[#0A0C10]/20 to-[#0A0C10]/60"
+      />
+      <div
+        aria-hidden="true"
+        className="fixed inset-0 pointer-events-none bg-gradient-to-b from-[#0A0C10]/50 via-transparent to-[#0A0C10]/80"
+      />
 
-      {/* Centered Auth Card */}
-      <section className="w-full max-w-[480px] bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-xl flex flex-col gap-lg shadow-sm">
-        <div className="flex flex-col gap-xs">
-          <h1 className="font-headline text-headline-md text-light-on-surface font-bold">
-            Sign in to CampusPulse
-          </h1>
-          <p className="font-body text-body-md text-light-on-surface-variant">
-            Authenticate with your university credentials to access your assigned workspace.
-          </p>
-        </div>
-
-        {errorMsg && (
-          <div
-            role="alert"
-            className="bg-light-error-container text-light-on-error-container p-sm rounded text-body-md border border-light-error/30 flex items-center gap-xs"
-          >
-            <span className="material-symbols-outlined text-[18px]">error</span>
-            <span>{errorMsg}</span>
+      {/* Clean Minimal Top Bar — Brand Identity Only */}
+      <header className="relative z-10 w-full max-w-7xl mx-auto px-lg md:px-xl pt-lg flex items-center">
+        <div className="flex items-center gap-sm">
+          <div className="w-10 h-10 rounded bg-white p-1 flex items-center justify-center shrink-0 shadow-sm">
+            <img src="/lnbti-emblem.png" alt="LNBTI Emblem" className="w-full h-full object-contain" />
           </div>
-        )}
-
-        <form onSubmit={handleLogin} className="flex flex-col gap-md">
-          <label className="flex flex-col gap-xs">
-            <span className="font-label text-label-md text-light-on-surface font-medium">
-              Campus email
+          <div className="flex flex-col">
+            <span className="font-headline text-title-md font-bold tracking-tight text-white drop-shadow-sm">
+              CampusPulse
             </span>
-            <div className="relative flex items-center">
-              <span
-                className="material-symbols-outlined text-[20px] text-light-outline absolute left-md pointer-events-none"
-                aria-hidden="true"
-              >
-                mail
+            <span className="font-label text-label-xs text-white/80 drop-shadow-sm">
+              Lanka Nippon BizTech Institute
+            </span>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content: Open Campus Canvas (Left) + Smoked Frosted Glass Sign-In Portal (Right) */}
+      <div className="relative z-10 w-full max-w-7xl mx-auto px-lg md:px-xl py-lg md:py-xl flex-1 grid grid-cols-1 lg:grid-cols-12 gap-xl items-center">
+        {/* Left Editorial Caption anchored low so the curved LNBTI facade stays unobstructed */}
+        <div className="hidden lg:flex lg:col-span-7 flex-col justify-end self-end pb-md max-w-lg gap-md">
+          <div className="w-10 h-0.5 bg-[#D9232D] rounded-full" aria-hidden="true" />
+          <h2 className="font-headline text-display-lg text-white leading-tight m-0 drop-shadow-sm">
+            LNBTI Club &amp; Event Portal
+          </h2>
+          <p className="font-body text-body-lg text-white/85 leading-relaxed m-0 drop-shadow-sm">
+            Explore chartered student societies, coordinate event approvals, and check in across campus with verified QR passes.
+          </p>
+          <div className="flex items-center gap-md pt-xs font-label text-label-sm text-white/65">
+            <span>Maharagama Campus</span>
+            <span aria-hidden="true">·</span>
+            <span>Academic Year 2026</span>
+          </div>
+        </div>
+
+        {/* Right Frosted Smoked-Glass Sign-In Card */}
+        <section
+          aria-label="Sign in"
+          className="lg:col-span-5 w-full max-w-[420px] mx-auto lg:ml-auto lg:mr-0 rounded-lg bg-[#0E1117]/60 backdrop-blur-2xl backdrop-saturate-150 border border-white/20 shadow-[0_24px_64px_rgba(0,0,0,0.52),inset_0_1px_0_rgba(255,255,255,0.22)] p-lg sm:p-xl flex flex-col gap-lg text-white"
+        >
+          <div className="flex flex-col items-center text-center gap-2.5 pb-xs">
+            <h1 className="font-headline text-headline-md text-white font-bold m-0 tracking-tight">
+              Sign in
+            </h1>
+            <p className="font-body text-body-sm text-white/70 m-0">
+              Use your LNBTI campus email to continue.
+            </p>
+          </div>
+
+          {errorMsg && (
+            <div
+              role="alert"
+              className="bg-[#DC2626]/20 text-[#FECACA] px-md py-sm rounded text-body-sm border border-[#F87171]/40 backdrop-blur-sm flex items-center gap-xs"
+            >
+              <span className="material-symbols-outlined text-[18px] shrink-0 text-[#FCA5A5]">error</span>
+              <span>{errorMsg}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleLogin} className="flex flex-col gap-md">
+            <label className="flex flex-col gap-xs">
+              <span className="font-label text-label-md text-white/90">
+                Campus email
               </span>
               <input
                 type="email"
@@ -161,159 +171,163 @@ export const Login: React.FC = () => {
                 onChange={(e) => setEmail(e.target.value)}
                 inputMode="email"
                 required
-                className="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest pl-2xl pr-md py-sm font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary outline-none transition-all"
+                className="w-full rounded border border-white/20 bg-white/[0.09] hover:bg-white/[0.12] focus:bg-white/[0.15] focus:border-white/55 focus:ring-1 focus:ring-white/30 px-md py-sm min-h-[44px] font-body text-body-md text-white placeholder:text-white/45 outline-none transition-colors"
                 placeholder="name@university.edu"
               />
-            </div>
-          </label>
+            </label>
 
-          <div className="flex flex-col gap-xs">
-            <div className="flex items-center justify-between gap-sm">
-              <label
-                htmlFor="login-password"
-                className="font-label text-label-md text-light-on-surface font-medium"
-              >
-                Password
-              </label>
-              <button
-                type="button"
-                onClick={() => {
-                  setResetEmail(email);
-                  setResetStatus(null);
-                  setShowForgotModal((prev) => !prev);
-                }}
-                className="font-label text-label-sm text-light-primary hover:underline bg-transparent border-0 cursor-pointer p-0"
-              >
-                Forgot password?
-              </button>
-            </div>
-            <input
-              id="login-password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              className="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-md py-sm font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary outline-none transition-all"
-              placeholder="••••••••"
-            />
-          </div>
-
-          <label className="flex items-center gap-xs cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={rememberMe}
-              onChange={(e) => setRememberMe(e.target.checked)}
-              className="w-4 h-4 rounded border-light-outline text-light-primary"
-            />
-            <span className="font-label text-label-sm text-light-on-surface-variant">
-              Keep me signed in on this trusted browser
-            </span>
-          </label>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full inline-flex items-center justify-center px-md py-sm min-h-[44px] rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change font-label text-label-lg font-semibold cursor-pointer border-0 shadow-sm disabled:opacity-50"
-          >
-            {loading ? 'Authenticating...' : 'Sign In'}
-          </button>
-        </form>
-
-        {/* Inline Forgot Password Recovery */}
-        {showForgotModal && (
-          <form
-            onSubmit={handleForgotSubmit}
-            className="bg-light-surface-container-low border border-light-outline-variant rounded-md p-md flex flex-col gap-sm"
-          >
-            <span className="font-title text-title-sm font-semibold text-light-on-surface">
-              Reset Campus Password
-            </span>
-            <input
-              type="email"
-              required
-              value={resetEmail}
-              onChange={(e) => setResetEmail(e.target.value)}
-              placeholder="Enter registered campus email"
-              className="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-md py-xs font-body text-body-md text-light-on-surface outline-none"
-            />
-            {resetStatus && (
-              <p
-                className={`text-xs m-0 ${
-                  resetStatus.type === 'success' ? 'text-success' : 'text-light-error'
-                }`}
-              >
-                {resetStatus.text}
-              </p>
-            )}
-            <div className="flex items-center justify-end gap-xs">
-              <button
-                type="button"
-                onClick={() => setShowForgotModal(false)}
-                className="px-sm py-1 text-xs rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="px-md py-1 text-xs rounded border-0 bg-light-primary text-light-on-primary font-semibold cursor-pointer"
-              >
-                Send Reset Link
-              </button>
-            </div>
-          </form>
-        )}
-
-        {/* Sandbox Demo Quick Role Access (Only visible when VITE_DEMO_MODE=true) */}
-        {isDemoModeEnabled && (
-          <div className="flex flex-col gap-xs pt-xs border-t border-light-outline-variant">
-            <button
-              type="button"
-              onClick={() => setShowDemoAccounts((prev) => !prev)}
-              className="flex items-center justify-between w-full py-1 text-left bg-transparent border-0 cursor-pointer p-0 text-light-on-surface-variant hover:text-light-on-surface transition-colors"
-            >
-              <div className="flex items-center gap-xs">
-                <span className="material-symbols-outlined text-[18px]">
-                  {showDemoAccounts ? 'expand_less' : 'expand_more'}
-                </span>
-                <span className="font-label text-label-sm font-medium">
-                  {showDemoAccounts ? 'Hide Quick Demo Accounts' : 'Show Quick Demo Accounts (Dev/Testing)'}
-                </span>
+            <div className="flex flex-col gap-xs">
+              <div className="flex items-center justify-between gap-sm">
+                <label
+                  htmlFor="login-password"
+                  className="font-label text-label-md text-white/90"
+                >
+                  Password
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setResetEmail(email);
+                    setResetStatus(null);
+                    setShowForgotModal((prev) => !prev);
+                  }}
+                  className="font-label text-label-sm text-white/70 hover:text-white bg-transparent border-0 cursor-pointer p-0 transition-colors"
+                >
+                  Forgot password?
+                </button>
               </div>
-              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-warning-container text-on-warning-container font-semibold">
-                VITE_DEMO_MODE
+              <input
+                id="login-password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                className="w-full rounded border border-white/20 bg-white/[0.09] hover:bg-white/[0.12] focus:bg-white/[0.15] focus:border-white/55 focus:ring-1 focus:ring-white/30 px-md py-sm min-h-[44px] font-body text-body-md text-white placeholder:text-white/45 outline-none transition-colors"
+                placeholder="••••••••"
+              />
+            </div>
+
+            <label className="flex items-center gap-xs cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
+                className="w-4 h-4 rounded border-white/35 bg-white/10 text-[#D9232D] focus:ring-[#D9232D]/50 focus:ring-offset-0"
+              />
+              <span className="font-body text-body-sm text-white/75">
+                Keep me signed in
               </span>
-            </button>
-            {showDemoAccounts && (
-              <div className="grid grid-cols-2 gap-xs pt-xs animate-fadeIn">
-                {quickRoles.map((qr) => (
-                  <button
-                    key={qr.email}
-                    type="button"
-                    onClick={() => handleQuickLogin(qr.email)}
-                    disabled={loading}
-                    className="flex items-center gap-xs px-sm py-xs rounded bg-light-surface-container-low hover:bg-light-surface-container-high border border-light-outline-variant text-left transition-colors cursor-pointer text-light-on-surface"
-                  >
-                    <span className="material-symbols-outlined text-[16px] text-light-primary" aria-hidden="true">
-                      {qr.icon}
-                    </span>
-                    <span className="font-label text-label-sm truncate">{qr.label}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
+            </label>
 
-        <div className="pt-xs border-t border-light-outline-variant text-center">
-          <span className="font-body text-body-md text-light-on-surface-variant">New student?</span>
-          <Link
-            to="/signup"
-            className="font-label text-label-md text-light-primary hover:underline ml-xs font-semibold"
-          >
-            Create student account
-          </Link>
-        </div>
-      </section>
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full inline-flex items-center justify-center px-md py-sm min-h-[44px] rounded bg-[#D9232D] hover:bg-[#B91C1C] active:bg-[#991B1B] text-white shadow-[0_8px_24px_rgba(217,35,45,0.35)] transition-colors duration-state-change font-label text-label-lg cursor-pointer border-0 disabled:opacity-50 mt-xs"
+            >
+              {loading ? 'Signing in...' : 'Sign in'}
+            </button>
+          </form>
+
+          {/* Inline Forgot Password Recovery */}
+          {showForgotModal && (
+            <form
+              onSubmit={handleForgotSubmit}
+              className="bg-white/[0.07] border border-white/15 rounded-md p-md flex flex-col gap-sm"
+            >
+              <span className="font-title text-title-sm text-white">
+                Reset password
+              </span>
+              <input
+                type="email"
+                required
+                value={resetEmail}
+                onChange={(e) => setResetEmail(e.target.value)}
+                placeholder="Enter registered campus email"
+                className="w-full rounded border border-white/20 bg-white/[0.08] px-md py-xs font-body text-body-md text-white placeholder:text-white/45 focus:border-white/50 outline-none"
+              />
+              {resetStatus && (
+                <p
+                  className={`text-body-xs m-0 ${
+                    resetStatus.type === 'success' ? 'text-[#86EFAC]' : 'text-[#FECACA]'
+                  }`}
+                >
+                  {resetStatus.text}
+                </p>
+              )}
+              <div className="flex items-center justify-end gap-xs">
+                <button
+                  type="button"
+                  onClick={() => setShowForgotModal(false)}
+                  className="px-sm py-1 text-label-sm rounded border border-white/20 bg-white/[0.06] hover:bg-white/[0.12] text-white/85 cursor-pointer transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-md py-1 text-label-sm rounded border-0 bg-[#D9232D] hover:bg-[#B91C1C] text-white cursor-pointer transition-colors"
+                >
+                  Send reset link
+                </button>
+              </div>
+            </form>
+          )}
+
+          {/* Demo Quick Role Switcher (Only visible when VITE_DEMO_MODE=true) */}
+          {isDemoModeEnabled && (
+            <div className="flex flex-col gap-xs pt-sm border-t border-white/15">
+              <button
+                type="button"
+                onClick={() => setShowDemoAccounts((prev) => !prev)}
+                className="flex items-center justify-between w-full py-1 text-left bg-transparent border-0 cursor-pointer p-0 text-white/75 hover:text-white transition-colors"
+              >
+                <span className="font-label text-label-sm flex items-center gap-xs">
+                  <span className="material-symbols-outlined text-[16px]">
+                    {showDemoAccounts ? 'expand_less' : 'expand_more'}
+                  </span>
+                  <span>{showDemoAccounts ? 'Hide demo accounts' : 'Quick demo sign-in'}</span>
+                </span>
+                <span className="font-mono text-mono-xs text-white/55">
+                  Demo mode
+                </span>
+              </button>
+              {showDemoAccounts && (
+                <div className="grid grid-cols-2 gap-xs pt-xs animate-fadeIn">
+                  {quickRoles.map((qr) => (
+                    <button
+                      key={qr.email}
+                      type="button"
+                      onClick={() => handleQuickLogin(qr.email)}
+                      disabled={loading}
+                      className="flex items-center gap-xs px-sm py-xs rounded bg-white/[0.08] hover:bg-white/[0.16] border border-white/15 text-left transition-colors cursor-pointer text-white/90"
+                    >
+                      <span className="material-symbols-outlined text-[15px] text-[#F87171] shrink-0" aria-hidden="true">
+                        {qr.icon}
+                      </span>
+                      <span className="font-label text-label-sm truncate">{qr.label}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          <p className="pt-sm border-t border-white/15 text-center font-body text-body-sm text-white/70 m-0">
+            New student?{' '}
+            <Link
+              to="/signup"
+              className="font-label text-label-md text-white hover:underline no-underline"
+            >
+              Create an account
+            </Link>
+          </p>
+        </section>
+      </div>
+
+      {/* Subtle Bottom Footer */}
+      <footer className="relative z-10 w-full max-w-7xl mx-auto px-lg md:px-xl pb-md flex items-center justify-between font-label text-label-xs text-white/60">
+        <span>Lanka Nippon BizTech Institute</span>
+        <span className="hidden sm:inline">Student Affairs &amp; Club Governance</span>
+      </footer>
     </main>
   );
 };

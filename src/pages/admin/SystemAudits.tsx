@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { AdminLayout } from '../../components/AdminLayout';
+import { TableSkeleton } from '../../components/LoadingSkeleton';
 import { dataService } from '../../services/dataService';
 import { AuditLog } from '../../types';
 
@@ -44,14 +45,14 @@ export const SystemAudits: React.FC = () => {
 
   return (
     <AdminLayout>
-      <main className="flex-1 p-xl max-w-[1280px] w-full mx-auto flex flex-col gap-lg">
+      <main className="flex-1 p-xl max-w-7xl w-full mx-auto flex flex-col gap-lg">
         <div className="flex flex-wrap items-end justify-between gap-md">
           <div className="flex flex-col gap-xs">
             <h1 className="font-headline text-headline-lg text-light-on-surface">
-              System Audits &amp; Logs
+              Audit Log
             </h1>
             <p className="font-body text-body-md text-light-on-surface-variant">
-              Immutable security, approval, payment, and device authorization records across CampusPulse.
+              Recorded approvals, payments, role updates, and scanner activity.
             </p>
           </div>
           <button
@@ -66,36 +67,33 @@ export const SystemAudits: React.FC = () => {
           </button>
         </div>
 
-        <section aria-label="Audit log table" className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden shadow-sm">
+        {loading ? (
+          <TableSkeleton rows={6} columns={5} />
+        ) : (
+        <section aria-label="Audit log table" className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-light-surface-container-low border-b border-light-outline-variant">
-                  <th scope="col" className="px-md py-md font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider">
+                  <th scope="col" className="px-md py-md font-label text-label-sm text-light-on-surface-variant">
                     Audit ID
                   </th>
-                  <th scope="col" className="px-md py-md font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider">
+                  <th scope="col" className="px-md py-md font-label text-label-sm text-light-on-surface-variant">
                     Timestamp
                   </th>
-                  <th scope="col" className="px-md py-md font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider">
+                  <th scope="col" className="px-md py-md font-label text-label-sm text-light-on-surface-variant">
                     Actor
                   </th>
-                  <th scope="col" className="px-md py-md font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider">
+                  <th scope="col" className="px-md py-md font-label text-label-sm text-light-on-surface-variant">
                     Action
                   </th>
-                  <th scope="col" className="px-md py-md font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider">
+                  <th scope="col" className="px-md py-md font-label text-label-sm text-light-on-surface-variant">
                     Target
                   </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-light-outline-variant">
-                {loading ? (
-                  <tr>
-                    <td colSpan={5} className="px-md py-xl text-center font-body text-body-md text-light-on-surface-variant">
-                      Loading audit records...
-                    </td>
-                  </tr>
-                ) : logs.map((log) => (
+                {logs.map((log) => (
                   <tr key={log.id} className="hover:bg-light-surface-container-low/40 transition-colors">
                     <td className="px-md py-md font-mono text-mono-md text-light-on-surface-variant tabular-nums whitespace-nowrap">
                       {log.id}
@@ -118,6 +116,7 @@ export const SystemAudits: React.FC = () => {
             </table>
           </div>
         </section>
+        )}
       </main>
     </AdminLayout>
   );

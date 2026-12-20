@@ -240,10 +240,24 @@ const EXACT_ROUTE_META: Record<string, RouteContextMeta> = {
     subtitle: 'Authorized payment gateways & gate scanner devices',
     icon: 'point_of_sale',
   },
+  '/admin/roster': {
+    section: 'Central Admin',
+    title: 'Student Roster',
+    subtitle: 'Verified student registry, CSV import/export & eligibility control',
+    icon: 'school',
+    quickAction: { label: 'System Config', to: '/admin/config', icon: 'tune' },
+  },
+  '/admin/config': {
+    section: 'Central Admin',
+    title: 'System Config & Policies',
+    subtitle: 'Global timeouts, gate security, content moderation & support',
+    icon: 'tune',
+    quickAction: { label: 'Student Roster', to: '/admin/roster', icon: 'school' },
+  },
   '/admin/governance': {
     section: 'Central Admin',
-    title: 'Roster & System Policies',
-    subtitle: 'Student eligibility, moderation, timeouts & support',
+    title: 'System Config & Policies',
+    subtitle: 'Global timeouts, gate security, content moderation & support',
     icon: 'tune',
   },
   '/admin/audits': {

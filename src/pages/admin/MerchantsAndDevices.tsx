@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AdminLayout } from '../../components/AdminLayout';
+import { StatusChip } from '../../components/StatusChip';
+import { TableSkeleton } from '../../components/LoadingSkeleton';
 import { PaymentMerchant, QRScannerDevice } from '../../types';
 import { dataService } from '../../services/dataService';
 
@@ -78,7 +80,7 @@ export const MerchantsAndDevices: React.FC = () => {
 
   return (
     <AdminLayout>
-      <main className="p-lg md:p-xl max-w-[1400px] w-full mx-auto flex flex-col gap-xl">
+      <main className="p-lg md:p-xl max-w-7xl w-full mx-auto flex flex-col gap-xl">
         <header className="flex flex-col gap-xs">
           <h1 className="font-headline text-headline-lg text-light-on-surface font-semibold m-0">
             Payment Merchants &amp; QR Gate Devices
@@ -105,7 +107,7 @@ export const MerchantsAndDevices: React.FC = () => {
             {merchants.map((m) => (
               <article
                 key={m.id}
-                className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-lg flex flex-col justify-between gap-md shadow-sm"
+                className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-lg flex flex-col justify-between gap-md"
               >
                 <div>
                   <div className="flex items-center justify-between gap-xs mb-xs">
@@ -152,7 +154,10 @@ export const MerchantsAndDevices: React.FC = () => {
             </button>
           </div>
 
-          <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md shadow-sm overflow-x-auto">
+          {loading ? (
+            <TableSkeleton rows={4} columns={5} />
+          ) : (
+          <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-light-outline-variant bg-light-surface-container-low/50 text-light-on-surface-variant font-label text-label-sm">
@@ -164,24 +169,13 @@ export const MerchantsAndDevices: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-light-outline-variant">
-                {loading ? (
-                  <tr><td colSpan={5} className="p-xl text-center">Loading scanners...</td></tr>
-                ) : (
-                  devices.map((d) => (
+                {devices.map((d) => (
                     <tr key={d.id}>
                       <td className="px-md py-md font-mono text-mono-md text-light-primary font-semibold">{d.device_id}</td>
                       <td className="px-md py-md font-title text-title-md">{d.hardware_officer}</td>
                       <td className="px-md py-md font-body text-body-md text-light-on-surface-variant">{d.assigned_event}</td>
                       <td className="px-md py-md">
-                        <span
-                          className={`px-sm py-0.5 rounded-full font-label text-label-sm ${
-                            d.status === 'Authorized'
-                              ? 'bg-success-container text-on-success-container'
-                              : 'bg-light-error-container text-light-on-error-container'
-                          }`}
-                        >
-                          {d.status}
-                        </span>
+                        <StatusChip label={d.status} status={d.status} />
                       </td>
                       <td className="px-md py-md text-right">
                         {d.status === 'Authorized' && (
@@ -195,11 +189,11 @@ export const MerchantsAndDevices: React.FC = () => {
                         )}
                       </td>
                     </tr>
-                  ))
-                )}
+                  ))}
               </tbody>
             </table>
           </div>
+          )}
         </section>
 
         {showMerchantModal && (
