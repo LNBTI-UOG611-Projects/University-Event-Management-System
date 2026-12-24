@@ -107,7 +107,7 @@ export const MyProfile: React.FC = () => {
 
   return (
     <AppLayout>
-      <main className="p-lg md:p-xl max-w-[1200px] w-full mx-auto flex flex-col gap-xl">
+      <main className="p-lg md:p-xl max-w-4xl w-full mx-auto flex flex-col gap-xl">
         <header className="flex flex-col gap-xs">
           <h1 className="font-headline text-headline-lg text-light-on-surface font-semibold m-0">
             Student Profile, Device &amp; Privacy Settings
@@ -128,10 +128,10 @@ export const MyProfile: React.FC = () => {
             {/* Identity & Preferences Form */}
             <form
               onSubmit={handleSaveProfile}
-              className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-lg flex flex-col gap-md shadow-sm"
+              className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-lg flex flex-col gap-md"
             >
               <h2 className="font-headline text-headline-sm text-light-on-surface font-semibold m-0">
-                Identity &amp; Notification Preferences
+                Profile &amp; notifications
               </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-md">
@@ -226,7 +226,7 @@ export const MyProfile: React.FC = () => {
           {/* Account Security & Password Change */}
           <form
             onSubmit={handleChangePassword}
-            className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-lg flex flex-col gap-md shadow-sm"
+            className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-lg flex flex-col gap-md"
           >
             <div className="flex items-center gap-xs">
               <span className="material-symbols-outlined text-light-primary text-[24px]">lock_reset</span>
@@ -290,7 +290,7 @@ export const MyProfile: React.FC = () => {
 
           {/* Bound Device & Support Requests */}
           <div className="lg:col-span-5 flex flex-col gap-lg">
-            <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-lg flex flex-col gap-sm shadow-sm">
+            <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-lg flex flex-col gap-sm">
               <h2 className="font-headline text-headline-sm text-light-on-surface font-semibold m-0">
                 Registered Check-In Device
               </h2>
@@ -307,7 +307,7 @@ export const MyProfile: React.FC = () => {
               </div>
             </section>
 
-            <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-lg flex flex-col gap-md shadow-sm">
+            <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-lg flex flex-col gap-md">
               <h2 className="font-headline text-headline-sm text-light-on-surface font-semibold m-0">
                 Support, Device Transfer &amp; Privacy Requests
               </h2>

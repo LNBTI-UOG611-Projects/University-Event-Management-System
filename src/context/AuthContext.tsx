@@ -1,12 +1,14 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import type { User } from '@supabase/supabase-js';
-import { supabase, isSupabaseConfigured } from '../supabaseClient';
+import { supabase, isSupabaseConfigured, isLocalPreviewMode } from '../supabaseClient';
 import { defaultAccounts, type UserRole, type UserProfile } from '../data/defaultAccounts';
+import { subscribe } from '../services/core';
 
 export { defaultAccounts };
 export type { UserRole, UserProfile };
 
-export const isDemoModeEnabled = import.meta.env.VITE_DEMO_MODE === 'true';
+export const isDemoModeEnabled =
+  import.meta.env.VITE_DEMO_MODE !== 'false' || isLocalPreviewMode;
 
 function getErrorMessage(err: unknown, fallback: string): string {
   return err instanceof Error && err.message ? err.message : fallback;
@@ -16,6 +18,8 @@ interface AuthContextType {
   user: UserProfile | null;
   role: UserRole;
   loading: boolean;
+  accessBlocked: boolean;
+  accessBlockedReason: string | null;
   signIn: (email: string, password: string, rememberMe?: boolean) => Promise<{ success: boolean; role?: UserRole; error?: string }>;
   signInDemoPreset: (email: string) => Promise<{ success: boolean; role?: UserRole; error?: string }>;
   signUp: (data: {
@@ -71,7 +75,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (cached) {
       try {
         const parsed = JSON.parse(cached) as UserProfile;
-        if (!parsed.available_roles) {
+        if (parsed.custom_role_active === false) {
+          parsed.available_roles = [];
+        } else if (!parsed.available_roles) {
           parsed.available_roles = computeAvailableRoles(parsed.role);
         }
         return parsed;
@@ -82,6 +88,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return null;
   });
   const [loading, setLoading] = useState(false);
+  const [accessBlockedReason, setAccessBlockedReason] = useState<string | null>(null);
+  const accessBlocked = Boolean(user && user.custom_role_active === false);
 
   useEffect(() => {
     const remember = localStorage.getItem('campuspulse_remember_me') !== 'false';
@@ -105,15 +113,34 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const preset = defaultAccounts[email];
 
     try {
-      const { data: profile } = await supabase
+      const { data: profile, error: profileError } = await supabase
         .from('profiles')
         .select('*')
         .or(`id.eq.${supaUser.id},email.eq.${email}`)
         .limit(1)
         .maybeSingle();
 
+      if (
+        profileError &&
+        (profileError.code === '42501' || (profileError.message || '').toLowerCase().includes('inactive'))
+      ) {
+        setAccessBlockedReason('Access blocked: your assigned custom role is inactive.');
+        return {
+          id: supaUser.id,
+          email,
+          name: meta.full_name || preset?.name || email.split('@')[0],
+          role: 'student',
+          available_roles: [],
+          avatar_initials: (preset?.avatar_initials || email.slice(0, 2)).toUpperCase(),
+          email_verified: Boolean(supaUser.email_confirmed_at),
+          is_demo_session: false,
+          custom_role_id: preset?.custom_role_id ?? null,
+          custom_role_name: null,
+          custom_role_active: false,
+        };
+      }
+
       if (profile) {
-        const resolvedRole = (profile.role as UserRole) || preset?.role || 'student';
         const fullName = profile.full_name || meta.full_name || preset?.name || email.split('@')[0];
         const initials =
           profile.avatar_initials ||
@@ -124,12 +151,93 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             .toUpperCase()
             .substring(0, 2);
 
+        const customRoleId = (profile.custom_role_id as string | null | undefined) ?? null;
+        if (customRoleId) {
+          const { data: roleDef, error: rdError } = await supabase
+            .from('role_definitions')
+            .select('id, name, base_workspace, is_active, is_system')
+            .eq('id', customRoleId)
+            .maybeSingle();
+
+          const def = roleDef as {
+            id?: string;
+            name?: string;
+            base_workspace?: string;
+            is_active?: boolean;
+            is_system?: boolean;
+          } | null;
+
+          if (
+            rdError ||
+            !def ||
+            def.is_active === false ||
+            def.base_workspace === 'admin' ||
+            def.is_system === true
+          ) {
+            const label = def?.name || customRoleId;
+            setAccessBlockedReason(
+              `Access blocked: assigned custom role "${label}" is inactive or unavailable.`
+            );
+            return {
+              id: profile.id || supaUser.id,
+              email: profile.email || email,
+              name: fullName,
+              role: (profile.role as UserRole) || 'student',
+              available_roles: [],
+              student_id: profile.student_id || meta.student_id || preset?.student_id,
+              staff_id: profile.staff_id || preset?.staff_id,
+              faculty: profile.faculty || meta.faculty || preset?.faculty,
+              department: profile.department || preset?.department,
+              avatar_initials: initials || 'ST',
+              club_id: profile.club_id || preset?.club_id,
+              club_name: profile.club_name || preset?.club_name,
+              email_verified: Boolean(supaUser.email_confirmed_at),
+              is_demo_session: false,
+              custom_role_id: customRoleId,
+              custom_role_name: def?.name ?? null,
+              custom_role_active: false,
+            };
+          }
+
+          setAccessBlockedReason(null);
+          const customWorkspace = def.base_workspace as UserRole;
+          return {
+            id: profile.id || supaUser.id,
+            email: profile.email || email,
+            name: fullName,
+            role: customWorkspace,
+            available_roles: [customWorkspace],
+            student_id: profile.student_id || meta.student_id || preset?.student_id,
+            staff_id: profile.staff_id || preset?.staff_id,
+            faculty: profile.faculty || meta.faculty || preset?.faculty,
+            department: profile.department || preset?.department,
+            avatar_initials: initials || 'ST',
+            club_id: profile.club_id || preset?.club_id,
+            club_name: profile.club_name || preset?.club_name,
+            email_verified: Boolean(supaUser.email_confirmed_at),
+            is_demo_session: false,
+            registered_device_name: profile.registered_device_name || 'Google Pixel 8 Pro',
+            registered_device_date: profile.registered_device_date || '12 Jan 2026',
+            pref_registration: profile.pref_registration ?? true,
+            pref_reminders: profile.pref_reminders ?? true,
+            pref_announcements: profile.pref_announcements ?? true,
+            custom_role_id: customRoleId,
+            custom_role_name: def.name ?? null,
+            custom_role_active: true,
+          };
+        }
+
+        setAccessBlockedReason(null);
+        const resolvedRole = (profile.role as UserRole) || preset?.role || 'student';
         return {
           id: profile.id || supaUser.id,
           email: profile.email || email,
           name: fullName,
           role: resolvedRole,
-          available_roles: computeAvailableRoles(resolvedRole, preset?.available_roles),
+          available_roles: computeAvailableRoles(
+            resolvedRole,
+            preset?.role === resolvedRole ? preset?.available_roles : undefined
+          ),
           student_id: profile.student_id || meta.student_id || preset?.student_id,
           staff_id: profile.staff_id || preset?.staff_id,
           faculty: profile.faculty || meta.faculty || preset?.faculty,
@@ -144,18 +252,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           pref_registration: profile.pref_registration ?? true,
           pref_reminders: profile.pref_reminders ?? true,
           pref_announcements: profile.pref_announcements ?? true,
+          custom_role_id: null,
+          custom_role_name: null,
+          custom_role_active: true,
         };
       }
     } catch (err) {
       console.warn('Profiles lookup warning:', err);
     }
 
+    setAccessBlockedReason(null);
     if (preset) {
       return {
         ...preset,
         id: supaUser.id,
         email_verified: Boolean(supaUser.email_confirmed_at),
         is_demo_session: false,
+        custom_role_id: null,
+        custom_role_name: null,
+        custom_role_active: true,
       };
     }
 
@@ -188,6 +303,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const hydrated = await hydrateFromSessionUser(session.user);
           setUser(hydrated);
         } else if (event === 'SIGNED_OUT') {
+          setAccessBlockedReason(null);
           setUser(null);
         }
       });
@@ -199,6 +315,47 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       console.warn('Supabase auth listener setup:', e);
     }
   }, []);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    let cancelled = false;
+    let lastCheckedAt = 0;
+    const verifyAccess = async () => {
+      try {
+        lastCheckedAt = Date.now();
+        const { data } = await supabase.auth.getUser();
+        if (!cancelled && data?.user) {
+          const hydrated = await hydrateFromSessionUser(data.user);
+          if (!cancelled) {
+            setUser(hydrated);
+          }
+        }
+      } catch {
+        return;
+      }
+    };
+    const handleFocus = () => {
+      if (Date.now() - lastCheckedAt < 1000) return;
+      void verifyAccess();
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        handleFocus();
+      }
+    };
+    void verifyAccess();
+    const unsubscribe = subscribe(() => {
+      void verifyAccess();
+    }, ['roles']);
+    window.addEventListener('focus', handleFocus);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      cancelled = true;
+      unsubscribe();
+      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [user?.id]);
 
   const signIn = async (
     email: string,
@@ -213,7 +370,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return { success: false, error: 'Campus email and password are required.' };
       }
 
-      if (!isSupabaseConfigured) {
+      if (!isSupabaseConfigured && !isLocalPreviewMode) {
         return { success: false, error: 'Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.' };
       }
 
@@ -228,6 +385,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       if (data.user) {
         const hydrated = await hydrateFromSessionUser(data.user);
+        if (hydrated.custom_role_active === false) {
+          await supabase.auth.signOut();
+          setUser(null);
+          return {
+            success: false,
+            error: 'Access blocked: your assigned custom role is inactive.',
+          };
+        }
         setUser(hydrated);
         return { success: true, role: hydrated.role };
       }
@@ -243,10 +408,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signInDemoPreset = async (
     presetEmail: string
   ): Promise<{ success: boolean; role?: UserRole; error?: string }> => {
-    if (!isDemoModeEnabled) {
+    if (!isDemoModeEnabled && !isLocalPreviewMode) {
       return { success: false, error: 'Quick demo login is disabled in production mode.' };
     }
-    if (!isSupabaseConfigured) {
+    if (!isSupabaseConfigured && !isLocalPreviewMode) {
       return { success: false, error: 'Supabase is not configured. Cannot sign in without Supabase Auth.' };
     }
     setLoading(true);
@@ -261,6 +426,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       if (data.user) {
         const hydrated = await hydrateFromSessionUser(data.user);
+        if (hydrated.custom_role_active === false) {
+          await supabase.auth.signOut();
+          setUser(null);
+          return {
+            success: false,
+            error: 'Access blocked: your assigned custom role is inactive.',
+          };
+        }
         setUser(hydrated);
         return { success: true, role: hydrated.role };
       }
@@ -290,7 +463,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         .substring(0, 2);
 
       // Security rule: public self-signup ALWAYS registers strictly as 'student' in Supabase
-      if (!isSupabaseConfigured) {
+      if (!isSupabaseConfigured && !isLocalPreviewMode) {
         return { success: false, error: 'Registration requires an active Supabase connection.' };
       }
 
@@ -320,6 +493,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             email: cleanEmail,
             full_name: data.fullName,
             role: 'student',
+            custom_role_id: null,
             student_id: data.studentId,
             faculty: data.faculty,
             avatar_initials: initials || 'ST',
@@ -356,6 +530,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch (e) {
       console.warn('Sign out notice:', e);
     }
+    setAccessBlockedReason(null);
     setUser(null);
     localStorage.removeItem('campuspulse_auth_user');
     sessionStorage.removeItem('campuspulse_auth_user');
@@ -363,8 +538,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const switchRole = (newRole: UserRole): boolean => {
-    if (!user) return false;
-    // Security rule: users may ONLY switch to roles present in their granted available_roles
+    if (!user || accessBlocked || user.custom_role_active === false) return false;
     if (!user.available_roles.includes(newRole)) {
       console.warn(`Unauthorized workspace switch attempt from ${user.role} to ${newRole}`);
       return false;
@@ -386,7 +560,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const changePassword = async (newPassword: string): Promise<{ success: boolean; error?: string }> => {
-    if (!isSupabaseConfigured) {
+    if (!isSupabaseConfigured && !isLocalPreviewMode) {
       return { success: false, error: 'Supabase is not configured.' };
     }
     try {
@@ -425,7 +599,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updateUserProfile = async (updates: Partial<UserProfile>): Promise<boolean> => {
-    if (!user || !isSupabaseConfigured) return false;
+    if (!user || (!isSupabaseConfigured && !isLocalPreviewMode)) return false;
     // Never allow client-side role modification here
     const { role: _ignoredRole, available_roles: _ignoredAvail, ...safeUpdates } = updates;
     const nextUser = { ...user, ...safeUpdates };
@@ -461,6 +635,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         user,
         role: user?.role || 'student',
         loading,
+        accessBlocked,
+        accessBlockedReason,
         signIn,
         signInDemoPreset,
         signUp,

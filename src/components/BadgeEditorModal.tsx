@@ -284,6 +284,8 @@ export const BadgeEditorModal: React.FC<BadgeEditorModalProps> = ({
                     <img
                       src={preset.src}
                       alt={preset.label}
+                      loading="lazy"
+                      decoding="async"
                       className="w-9 h-9 object-contain"
                     />
                     <span className="font-label text-[10px] text-light-on-surface-variant truncate w-full text-center">

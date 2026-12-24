@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { AppLayout } from '../components/AppLayout';
 import { StatusChip } from '../components/StatusChip';
+import { CardGridSkeleton } from '../components/LoadingSkeleton';
 import { useAuth } from '../context/AuthContext';
 import { dataService } from '../services/dataService';
 import { EventItem, RegistrationItem, ClubItem } from '../types';
@@ -66,7 +67,7 @@ export const EventExplorer: React.FC = () => {
 
   return (
     <AppLayout>
-      <main className="p-lg md:p-xl max-w-[1400px] w-full mx-auto flex flex-col gap-xl">
+      <main className="p-lg md:p-xl max-w-7xl w-full mx-auto flex flex-col gap-xl">
         <header className="flex flex-col md:flex-row md:items-center justify-between gap-md">
           <div className="flex flex-col gap-xs">
             <h1 className="font-headline text-headline-lg text-light-on-surface font-semibold">
@@ -86,7 +87,7 @@ export const EventExplorer: React.FC = () => {
         </header>
 
         {/* Search & Filter Controls */}
-        <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-md flex flex-col gap-md shadow-sm">
+        <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-md flex flex-col gap-md">
           <div className="flex flex-col md:flex-row gap-md">
             <div className="relative flex-1">
               <span className="material-symbols-outlined text-[20px] text-light-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2">
@@ -154,21 +155,7 @@ export const EventExplorer: React.FC = () => {
 
         {/* Events Grid */}
         {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-lg">
-            {[1, 2, 3, 4, 5, 6].map((sk) => (
-              <div key={sk} className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden animate-pulse flex flex-col h-80">
-                <div className="h-44 bg-light-surface-container-low" />
-                <div className="p-lg flex flex-col gap-sm flex-1 justify-between">
-                  <div className="flex flex-col gap-xs">
-                    <div className="h-4 w-28 bg-light-surface-container-low rounded" />
-                    <div className="h-6 w-3/4 bg-light-surface-container-low rounded" />
-                    <div className="h-4 w-full bg-light-surface-container-low rounded" />
-                  </div>
-                  <div className="h-10 bg-light-surface-container-low rounded" />
-                </div>
-              </div>
-            ))}
-          </div>
+          <CardGridSkeleton count={6} columns={3} />
         ) : filteredEvents.length === 0 ? (
           <div className="p-xl text-center bg-light-surface-container-lowest rounded-md border border-light-outline-variant text-light-on-surface-variant flex flex-col items-center gap-sm">
             <span className="material-symbols-outlined text-[36px] text-light-on-surface-variant">search_off</span>
@@ -200,53 +187,49 @@ export const EventExplorer: React.FC = () => {
               return (
                 <article
                   key={ev.id}
-                  className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden shadow-sm flex flex-col hover:border-light-primary/60 transition-colors"
+                  className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden flex flex-col hover:border-light-primary/60 transition-colors"
                 >
-                  <div className="h-44 relative bg-slate-900 overflow-hidden">
+                  <Link to={`/events/${ev.id}`} className="h-44 relative bg-light-surface-container-low overflow-hidden block">
                     <img
                       src={getEventCoverImage(ev)}
                       alt={ev.title}
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover"
                       onError={(e) => {
-                        (e.currentTarget as HTMLImageElement).src = 'https://images.unsplash.com/photo-1523580494863-6f3031224c94?auto=format&fit=crop&w=1200&q=80';
+                        (e.currentTarget as HTMLImageElement).src = '/lnbti-campus-bg.jpg';
                       }}
                     />
-                    <div className="absolute top-3 left-3 flex gap-xs flex-wrap">
-                      <span className="px-sm py-0.5 rounded bg-black/60 text-white font-label text-label-sm backdrop-blur-sm">
-                        {ev.category}
-                      </span>
-                      {isFull && (
-                        <span className="px-sm py-0.5 rounded bg-red-600 text-white font-label text-label-sm font-bold backdrop-blur-sm">
-                          CAPACITY FULL
-                        </span>
-                      )}
-                      {isClosingSoon && (
-                        <span className="px-sm py-0.5 rounded bg-amber-500 text-slate-950 font-label text-label-sm font-bold backdrop-blur-sm">
-                          SELLING FAST
-                        </span>
-                      )}
-                      {ev.status !== 'published' && (
-                        <StatusChip label={ev.status.toUpperCase()} status={ev.status === 'cancelled' ? 'cancelled' : 'warning'} />
-                      )}
-                    </div>
-                    {userReg && (
-                      <div className="absolute top-3 right-3">
-                        <StatusChip
-                          label={userReg.status === 'checked_in' ? 'Checked In' : userReg.status.replace('_', ' ')}
-                          status={userReg.status === 'checked_in' ? 'confirmed' : userReg.status}
-                        />
-                      </div>
-                    )}
-                  </div>
+                  </Link>
 
                   <div className="p-lg flex flex-col gap-md flex-1 justify-between">
                     <div className="flex flex-col gap-xs">
-                      <span className="font-label text-label-sm text-light-primary font-semibold">
-                        {ev.club_name}
-                      </span>
-                      <h2 className="font-title text-title-lg text-light-on-surface font-bold m-0">
-                        {ev.title}
-                      </h2>
+                      <div className="flex items-center justify-between gap-xs flex-wrap">
+                        <span className="font-label text-label-sm text-light-on-surface-variant truncate">
+                          {ev.club_name} · {ev.category}
+                        </span>
+                        <div className="flex items-center gap-xs shrink-0">
+                          {userReg && (
+                            <StatusChip
+                              label={userReg.status === 'checked_in' ? 'Checked in' : userReg.status.replace('_', ' ')}
+                              status={userReg.status === 'checked_in' ? 'confirmed' : userReg.status}
+                            />
+                          )}
+                          {!userReg && isFull && <StatusChip label="Full" status="full" />}
+                          {!userReg && isClosingSoon && <StatusChip label="Almost full" status="almost full" />}
+                          {ev.status !== 'published' && (
+                            <StatusChip
+                              label={ev.status.charAt(0).toUpperCase() + ev.status.slice(1)}
+                              status={ev.status}
+                            />
+                          )}
+                        </div>
+                      </div>
+                      <Link to={`/events/${ev.id}`} className="no-underline">
+                        <h2 className="font-title text-title-lg text-light-on-surface hover:text-light-primary transition-colors m-0">
+                          {ev.title}
+                        </h2>
+                      </Link>
                       <p className="font-body text-body-sm text-light-on-surface-variant m-0 line-clamp-2">
                         {ev.description}
                       </p>

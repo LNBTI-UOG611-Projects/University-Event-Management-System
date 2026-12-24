@@ -4,6 +4,10 @@ import { AppLayout } from '../components/AppLayout';
 import { useAuth } from '../context/AuthContext';
 import { dataService } from '../services/dataService';
 import { ClubItem, ClubMemberItem } from '../types';
+import { ClubLogo } from '../components/ClubLogo';
+import { StatusChip } from '../components/StatusChip';
+import { CardGridSkeleton } from '../components/LoadingSkeleton';
+import { getClubBrand } from '../utils/clubLogos';
 
 export const MyMemberships: React.FC = () => {
   const { user } = useAuth();
@@ -31,7 +35,7 @@ export const MyMemberships: React.FC = () => {
 
   return (
     <AppLayout>
-      <main className="p-lg md:p-xl max-w-[1300px] w-full mx-auto flex flex-col gap-xl">
+      <main className="p-lg md:p-xl max-w-7xl w-full mx-auto flex flex-col gap-xl">
         <header className="flex flex-col md:flex-row md:items-center justify-between gap-md">
           <div className="flex flex-col gap-xs">
             <h1 className="font-headline text-headline-lg text-light-on-surface font-semibold m-0">
@@ -50,66 +54,79 @@ export const MyMemberships: React.FC = () => {
         </header>
 
         {loading ? (
-          <div className="p-xl text-center text-light-on-surface-variant">Loading your memberships...</div>
+          <CardGridSkeleton count={3} columns={3} />
         ) : (
           <div className="flex flex-col gap-xl">
-            <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-lg">
-              {activeOrPendingClubs.map((club) => (
-                <article
-                  key={club.id}
-                  className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-lg flex flex-col justify-between gap-md shadow-sm"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-sm mb-xs">
-                      <span className="font-label text-label-sm text-light-primary font-semibold">{club.category}</span>
-                      <span
-                        className={`px-sm py-0.5 rounded-full font-label text-label-sm ${
-                          club.status === 'Active Member'
-                            ? 'bg-success-container text-on-success-container'
-                            : club.status === 'Application Sent'
-                            ? 'bg-warning-container text-on-warning-container'
-                            : 'bg-info-container text-on-info-container'
-                        }`}
-                      >
-                        {club.status}
+            <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-lg">
+              {activeOrPendingClubs.map((club) => {
+                const brand = getClubBrand(club);
+                return (
+                  <Link
+                    key={club.id}
+                    to={`/clubs/${club.id}`}
+                    className="group bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-outline rounded-md overflow-hidden flex flex-col justify-between no-underline transition-colors"
+                  >
+                    <div className="relative h-32 bg-light-surface-container-low flex items-center justify-center border-b border-light-outline-variant">
+                      <span aria-hidden="true" className={`absolute top-0 left-0 right-0 h-0.5 ${brand.accentBar}`} />
+                      <div className="absolute top-3 right-3">
+                        <StatusChip label={club.status} status={club.status} />
+                      </div>
+                      <ClubLogo
+                        id={club.id}
+                        name={club.name}
+                        category={club.category}
+                        logoUrl={club.logo_url}
+                        size="lg"
+                        highlighted
+                        className="transition-transform duration-200 ease-out group-hover:scale-[1.03]"
+                      />
+                    </div>
+                    <div className="p-md text-center flex flex-col items-center gap-1">
+                      <h2 className="font-title text-title-md text-light-on-surface group-hover:text-light-primary font-bold m-0 line-clamp-1 transition-colors">
+                        {club.name}
+                      </h2>
+                      <span className="font-label text-label-sm text-light-on-surface-variant">
+                        {club.category} · {club.member_count} members
                       </span>
                     </div>
-                    <h2 className="font-title text-title-lg font-bold m-0">{club.name}</h2>
-                    <p className="font-body text-body-sm text-light-on-surface-variant m-0 mt-xs line-clamp-2">
-                      {club.description}
-                    </p>
-                  </div>
-                  <Link
-                    to={`/clubs/${club.id}`}
-                    className="font-label text-label-md text-light-primary font-semibold no-underline hover:underline pt-sm border-t border-light-outline-variant"
-                  >
-                    Open Club Page →
                   </Link>
-                </article>
-              ))}
+                );
+              })}
             </section>
 
             {applications.length > 0 && (
-              <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md shadow-sm overflow-hidden">
-                <div className="px-lg py-md border-b border-light-outline-variant bg-light-surface-container-low/50">
+              <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
+                <div className="px-lg py-md border-b border-light-outline-variant">
                   <h2 className="font-headline text-headline-sm font-semibold m-0">
-                    Submitted Membership Roster Entries
+                    Membership applications
                   </h2>
                 </div>
                 <div className="divide-y divide-light-outline-variant">
-                  {applications.map((app) => (
-                    <div key={app.id} className="p-md flex items-center justify-between gap-md">
-                      <div>
-                        <span className="font-title text-title-md font-semibold">{app.club_id}</span>
-                        <span className="block font-label text-label-sm text-light-on-surface-variant">
-                          Role: {app.role} · Requested {app.requested_date || 'Recently'}
-                        </span>
+                  {applications.map((app) => {
+                    const matchedClub = clubs.find((c) => c.id === app.club_id);
+                    const clubName = matchedClub?.name || app.club_id;
+                    return (
+                      <div key={app.id} className="px-lg py-md flex items-center justify-between gap-md">
+                        <div className="flex items-center gap-sm min-w-0">
+                          <ClubLogo
+                            id={app.club_id}
+                            name={clubName}
+                            category={matchedClub?.category}
+                            logoUrl={matchedClub?.logo_url}
+                            size="sm"
+                            highlighted={false}
+                          />
+                          <div className="min-w-0">
+                            <span className="font-title text-title-sm block truncate">{clubName}</span>
+                            <span className="block font-label text-label-xs text-light-on-surface-variant">
+                              {app.role} · {app.requested_date || 'Recently'}
+                            </span>
+                          </div>
+                        </div>
+                        <StatusChip label={app.status} status={app.status} className="shrink-0" />
                       </div>
-                      <span className="px-sm py-0.5 rounded-full bg-light-surface-container-low font-label text-label-sm">
-                        {app.status}
-                      </span>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </section>
             )}

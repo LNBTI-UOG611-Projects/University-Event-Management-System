@@ -4,6 +4,10 @@ import { AppLayout } from '../components/AppLayout';
 import { useAuth } from '../context/AuthContext';
 import { dataService } from '../services/dataService';
 import { ClubItem } from '../types';
+import { ClubLogo } from '../components/ClubLogo';
+import { StatusChip } from '../components/StatusChip';
+import { CardGridSkeleton } from '../components/LoadingSkeleton';
+import { getClubBrand } from '../utils/clubLogos';
 
 export const ClubsDirectory: React.FC = () => {
   const { user } = useAuth();
@@ -56,7 +60,7 @@ export const ClubsDirectory: React.FC = () => {
 
   return (
     <AppLayout>
-      <main className="p-lg md:p-xl max-w-[1400px] w-full mx-auto flex flex-col gap-xl">
+      <main className="p-lg md:p-xl max-w-7xl w-full mx-auto flex flex-col gap-xl">
         <header className="flex flex-col md:flex-row md:items-center justify-between gap-md">
           <div className="flex flex-col gap-xs">
             <h1 className="font-headline text-headline-lg text-light-on-surface font-semibold m-0">
@@ -107,71 +111,80 @@ export const ClubsDirectory: React.FC = () => {
         </div>
 
         {loading ? (
-          <div className="p-xl text-center text-light-on-surface-variant">Loading clubs...</div>
+          <CardGridSkeleton count={6} columns={3} />
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-lg">
-            {filtered.map((club) => (
-              <article
-                key={club.id}
-                className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-lg flex flex-col justify-between gap-md shadow-sm"
-              >
-                <div className="flex flex-col gap-xs">
-                  <div className="flex items-center justify-between gap-sm">
-                    <span className="font-label text-label-sm text-light-primary font-semibold uppercase">
-                      {club.category}
-                    </span>
-                    <span
-                      className={`px-sm py-0.5 rounded-full font-label text-label-sm ${
-                        club.status === 'Active Member'
-                          ? 'bg-success-container text-on-success-container'
-                          : club.status === 'Application Sent'
-                          ? 'bg-warning-container text-on-warning-container'
-                          : club.status === 'Following'
-                          ? 'bg-info-container text-on-info-container'
-                          : 'bg-light-surface-container-low text-light-on-surface-variant'
-                      }`}
-                    >
-                      {club.status}
-                    </span>
-                  </div>
-
-                  <h2 className="font-title text-title-lg text-light-on-surface font-bold m-0">
-                    {club.name}
-                  </h2>
-                  <p className="font-body text-body-md text-light-on-surface-variant m-0 line-clamp-3">
-                    {club.description}
-                  </p>
-                  <div className="text-label-sm text-light-on-surface-variant pt-xs">
-                    Lead: <strong>{club.lead}</strong> · {club.member_count} members · Fee:{' '}
-                    {club.annual_fee > 0 ? `LKR ${club.annual_fee}/yr` : 'Free'}
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between pt-md border-t border-light-outline-variant gap-sm">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-lg">
+            {filtered.map((club) => {
+              const brand = getClubBrand(club);
+              return (
+                <article
+                  key={club.id}
+                  className="group bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-outline rounded-md overflow-hidden flex flex-col justify-between transition-colors"
+                >
+                  {/* Neutral Gallery Logo Stage */}
                   <Link
                     to={`/clubs/${club.id}`}
-                    className="font-label text-label-md text-light-primary font-semibold no-underline hover:underline"
+                    className="relative h-36 bg-light-surface-container-low flex items-center justify-center no-underline overflow-hidden border-b border-light-outline-variant"
+                    aria-label={`Open ${club.name}`}
                   >
-                    View Club Profile
+                    <span aria-hidden="true" className={`absolute top-0 left-0 right-0 h-0.5 ${brand.accentBar}`} />
+                    <div className="absolute top-3 right-3">
+                      <StatusChip label={club.status} status={club.status} />
+                    </div>
+
+                    <ClubLogo
+                      id={club.id}
+                      name={club.name}
+                      category={club.category}
+                      logoUrl={club.logo_url}
+                      size="xl"
+                      highlighted
+                      className="transition-transform duration-200 ease-out group-hover:scale-[1.03]"
+                    />
                   </Link>
 
-                  {club.status === 'Not Joined' || club.status === 'Following' ? (
-                    <button
-                      type="button"
-                      disabled={joiningId === club.id}
-                      onClick={() => handleJoin(club)}
-                      className="px-md py-xs rounded bg-light-primary text-light-on-primary font-label text-label-md font-semibold border-0 cursor-pointer"
+                  {/* Minimal Card Body */}
+                  <div className="px-lg pt-md pb-sm text-center flex flex-col items-center gap-1">
+                    <Link
+                      to={`/clubs/${club.id}`}
+                      className="font-title text-title-lg text-light-on-surface hover:text-light-primary font-bold no-underline transition-colors line-clamp-1"
                     >
-                      {joiningId === club.id ? 'Applying...' : 'Apply to Join'}
-                    </button>
-                  ) : (
-                    <span className="font-label text-label-sm text-light-on-surface-variant font-medium">
-                      {club.status}
-                    </span>
-                  )}
-                </div>
-              </article>
-            ))}
+                      {club.name}
+                    </Link>
+                    <div className="flex items-center justify-center gap-1.5 font-label text-label-sm text-light-on-surface-variant">
+                      <span className="text-light-primary font-semibold">{club.category}</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="tabular-nums">{club.member_count} members</span>
+                    </div>
+                  </div>
+
+                  {/* Clean Action Footer */}
+                  <div className="px-lg py-sm mt-xs border-t border-light-outline-variant flex items-center justify-between gap-sm">
+                    <Link
+                      to={`/clubs/${club.id}`}
+                      className="font-label text-label-md text-light-on-surface-variant hover:text-light-primary font-semibold no-underline transition-colors"
+                    >
+                      Profile →
+                    </Link>
+
+                    {club.status === 'Not Joined' || club.status === 'Following' ? (
+                      <button
+                        type="button"
+                        disabled={joiningId === club.id}
+                        onClick={() => handleJoin(club)}
+                        className="px-md py-1.5 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-sm font-semibold border-0 cursor-pointer transition-colors"
+                      >
+                        {joiningId === club.id ? 'Applying...' : 'Join Club'}
+                      </button>
+                    ) : (
+                      <span className="font-label text-label-sm text-light-on-surface-variant font-medium">
+                        {club.annual_fee > 0 ? `LKR ${club.annual_fee}/yr` : 'Free'}
+                      </span>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
           </div>
         )}
       </main>
