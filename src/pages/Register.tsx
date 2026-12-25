@@ -96,7 +96,7 @@ export const Register: React.FC = () => {
   if (loading) {
     return (
       <AppLayout>
-        <main className="p-xl max-w-[1000px] mx-auto text-center text-light-on-surface-variant">
+        <main className="p-xl max-w-7xl mx-auto text-center text-light-on-surface-variant">
           Loading registration form...
         </main>
       </AppLayout>
@@ -106,7 +106,7 @@ export const Register: React.FC = () => {
   if (!event) {
     return (
       <AppLayout>
-        <main className="p-xl max-w-[900px] mx-auto text-center">
+        <main className="p-xl max-w-7xl mx-auto text-center">
           <p className="font-body text-body-md text-light-on-surface-variant">Event not found.</p>
           <Link to="/events" className="text-light-primary font-label text-label-md">← Return to Events</Link>
         </main>
@@ -119,7 +119,7 @@ export const Register: React.FC = () => {
 
   return (
     <AppLayout>
-      <main className="p-lg md:p-xl max-w-[1200px] w-full mx-auto flex flex-col gap-xl">
+      <main className="p-lg md:p-xl max-w-7xl w-full mx-auto flex flex-col gap-xl">
         <header className="flex flex-col gap-xs">
           <Link
             to={`/events/${event.id}`}
@@ -152,21 +152,21 @@ export const Register: React.FC = () => {
           {/* Left Form (7 cols) */}
           <div className="lg:col-span-7 flex flex-col gap-lg">
             {/* Section 1: Verified Identity */}
-            <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-lg flex flex-col gap-md shadow-sm">
+            <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-lg flex flex-col gap-md">
               <h2 className="font-headline text-title-lg font-semibold text-light-on-surface m-0">
-                Verified Student Identity
+                Your details
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-md text-body-md">
                 <div>
-                  <span className="font-label text-label-sm text-light-on-surface-variant block">Full Name</span>
+                  <span className="font-label text-label-sm text-light-on-surface-variant block">Full name</span>
                   <span className="font-semibold">{user?.name}</span>
                 </div>
                 <div>
-                  <span className="font-label text-label-sm text-light-on-surface-variant block">University ID</span>
+                  <span className="font-label text-label-sm text-light-on-surface-variant block">Student ID</span>
                   <span className="font-mono font-semibold">{user?.student_id}</span>
                 </div>
                 <div>
-                  <span className="font-label text-label-sm text-light-on-surface-variant block">Institutional Email</span>
+                  <span className="font-label text-label-sm text-light-on-surface-variant block">Campus email</span>
                   <span className="font-semibold">{user?.email}</span>
                 </div>
                 <div>
@@ -177,7 +177,7 @@ export const Register: React.FC = () => {
             </section>
 
             {/* Section 2: Track & Emergency Contact */}
-            <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-lg flex flex-col gap-md shadow-sm">
+            <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-lg flex flex-col gap-md">
               <h2 className="font-headline text-title-lg font-semibold text-light-on-surface m-0">
                 Participation Details
               </h2>
@@ -218,7 +218,7 @@ export const Register: React.FC = () => {
             </section>
 
             {/* Section 3: Rules */}
-            <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-lg flex flex-col gap-md shadow-sm">
+            <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-lg flex flex-col gap-md">
               <label className="flex items-start gap-sm cursor-pointer">
                 <input
                   type="checkbox"
@@ -268,7 +268,7 @@ export const Register: React.FC = () => {
           </div>
 
           {/* Right Summary Card */}
-          <aside className="lg:col-span-5 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-lg flex flex-col gap-md shadow-sm lg:sticky lg:top-24">
+          <aside className="lg:col-span-5 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-lg flex flex-col gap-md lg:sticky lg:top-24">
             <h2 className="font-title text-title-md text-light-on-surface font-semibold m-0">
               Registration Summary
             </h2>
@@ -279,7 +279,7 @@ export const Register: React.FC = () => {
                 className="w-full h-full object-cover opacity-80"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent p-md flex flex-col justify-end text-white">
-                <span className="font-mono text-mono-sm text-teal-300">{event.code}</span>
+                <span className="font-mono text-mono-sm text-white/80">{event.code}</span>
                 <span className="font-title text-title-md font-bold">{event.title}</span>
               </div>
             </div>

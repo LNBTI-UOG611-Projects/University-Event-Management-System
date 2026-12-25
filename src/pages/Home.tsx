@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { dataService } from '../services/dataService';
 import { EventItem, RegistrationItem, NotificationItem, ClubItem } from '../types';
 import { getEventCoverImage } from '../utils/eventImages';
+import { formatTimeGreeting } from '../utils/greeting';
 
 export const Home: React.FC = () => {
   const { user } = useAuth();
@@ -33,210 +34,279 @@ export const Home: React.FC = () => {
       }
     };
     loadHomeData();
-    const unsub = dataService.subscribe(loadHomeData);
+    const unsub = dataService.subscribe(loadHomeData, ['events', 'registrations', 'notifications']);
     return () => unsub();
   }, [user?.id, user?.email]);
 
   const paymentPendingRegs = registrations.filter((r) => r.status === 'payment_pending');
   const confirmedRegs = registrations.filter((r) => r.status === 'confirmed' || r.status === 'checked_in');
   const unreadNotifs = notifications.filter((n) => !n.read);
+  const joinedClubCount = clubs.filter((c) => c.status === 'Active Member' || c.status === 'Following').length;
+  const nextConfirmedReg = confirmedRegs[0] || null;
+  const nextConfirmedEvent = nextConfirmedReg
+    ? events.find((e) => e.id === nextConfirmedReg.event_id) || null
+    : null;
 
   return (
     <AppLayout>
-      <main className="p-lg md:p-xl max-w-[1400px] w-full mx-auto flex flex-col gap-xl">
-        {/* Welcome Hero */}
-        <section className="rounded-lg bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-xl shadow-md flex flex-col md:flex-row md:items-center justify-between gap-lg">
-          <div className="flex flex-col gap-xs max-w-2xl">
-            <span className="font-label text-label-sm uppercase tracking-wider text-teal-300 font-semibold">
-              Student Portal · {user?.faculty || 'Faculty of Computing & Engineering'}
+      <main className="p-lg md:p-xl max-w-7xl w-full mx-auto flex flex-col gap-xl">
+        {/* Clean Editorial Header */}
+        <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-md pb-md border-b border-light-outline-variant">
+          <div className="flex flex-col gap-xs">
+            <span className="font-label text-label-sm text-light-on-surface-variant">
+              {user?.faculty || 'Faculty of Computing & Engineering'}
             </span>
-            <h1 className="font-headline text-headline-lg font-bold m-0 text-white">
-              Welcome back, {user?.name || 'Student Member'}
+            <h1 className="font-headline text-headline-lg text-light-on-surface m-0">
+              {formatTimeGreeting(user?.name, 'Student')}
             </h1>
-            <p className="font-body text-body-md text-slate-300 m-0">
-              Discover university clubs, register for verified campus events, manage ticket holds, and access your dynamic check-in QR passes.
-            </p>
           </div>
-          <div className="flex flex-wrap gap-sm shrink-0">
-            <Link
-              to="/events"
-              className="px-md py-sm rounded bg-teal-500 text-slate-950 font-label text-label-md font-bold no-underline hover:bg-teal-400 transition-colors"
-            >
-              Explore Events
-            </Link>
+          <div className="flex flex-wrap items-center gap-sm shrink-0">
             <Link
               to="/my-qr"
-              className="px-md py-sm rounded bg-white/10 text-white border border-white/25 font-label text-label-md font-semibold no-underline hover:bg-white/20 transition-colors"
+              className="inline-flex items-center gap-xs px-md py-sm rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-md no-underline hover:bg-light-surface-container-low transition-colors"
             >
-              Open My QR Pass
+              <span className="material-symbols-outlined text-[18px]">qr_code_2</span>
+              <span>My QR Pass</span>
+            </Link>
+            <Link
+              to="/events"
+              className="inline-flex items-center gap-xs px-md py-sm rounded bg-light-primary text-light-on-primary font-label text-label-md no-underline hover:bg-light-primary-container transition-colors"
+            >
+              <span>Explore Events</span>
+              <span className="material-symbols-outlined text-[17px]">arrow_forward</span>
             </Link>
           </div>
-        </section>
+        </header>
 
-        {/* Active Payment Hold Alert Banner */}
+        {/* Payment Hold Alert (Highest Priority Action) */}
         {paymentPendingRegs.length > 0 && (
-          <section className="bg-warning-container/40 border border-warning rounded-md p-md flex flex-col sm:flex-row sm:items-center justify-between gap-md">
+          <section className="bg-warning-container/50 border border-warning/40 rounded-md px-lg py-md flex flex-col sm:flex-row sm:items-center justify-between gap-md">
             <div className="flex items-start gap-sm text-on-warning-container">
-              <span className="material-symbols-outlined text-[24px] shrink-0 mt-0.5">timer</span>
+              <span className="material-symbols-outlined text-[22px] shrink-0 mt-0.5">timer</span>
               <div>
-                <h2 className="font-title text-title-md font-semibold m-0">
-                  Payment Hold Active ({paymentPendingRegs.length})
+                <h2 className="font-title text-title-sm m-0">
+                  Payment pending for {paymentPendingRegs[0].event_title}
                 </h2>
-                <p className="font-body text-body-sm m-0">
-                  Complete payment verification for <strong>{paymentPendingRegs[0].event_title}</strong> ({paymentPendingRegs[0].reg_code}) before your seat hold expires.
+                <p className="font-body text-body-sm m-0 mt-0.5 opacity-90">
+                  Ticket {paymentPendingRegs[0].reg_code} is on hold — finish payment before the seat timer expires.
                 </p>
               </div>
             </div>
             <Link
               to={`/payments?reg=${paymentPendingRegs[0].reg_code}&event=${encodeURIComponent(paymentPendingRegs[0].event_title)}&amount=${paymentPendingRegs[0].fee}`}
-              className="px-md py-xs rounded bg-warning text-slate-950 font-label text-label-md font-bold no-underline shrink-0 self-start sm:self-center"
+              className="px-md py-xs rounded bg-warning text-on-warning font-label text-label-md no-underline shrink-0 self-start sm:self-center"
             >
-              Complete Payment →
+              Complete payment →
             </Link>
           </section>
         )}
 
-        {/* Quick Stats */}
-        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-md">
+        {/* Compact Segmented Summary Bar (Replaces 4 Boxy KPI Cards) */}
+        <section
+          aria-label="Student summary"
+          className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-light-outline-variant overflow-hidden"
+        >
           <Link
             to="/my-registrations"
-            className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-lg flex flex-col gap-xs shadow-sm no-underline hover:border-light-primary transition-colors"
+            className="px-lg py-md flex items-center justify-between gap-sm no-underline hover:bg-light-surface-container-low/60 transition-colors"
           >
-            <span className="font-label text-label-md text-light-on-surface-variant">Active Registrations</span>
-            <span className="font-headline text-display-sm text-light-primary font-bold tabular-nums">
-              {registrations.length}
-            </span>
-            <span className="font-label text-label-sm text-light-on-surface-variant">
-              {confirmedRegs.length} confirmed · {paymentPendingRegs.length} payment pending
+            <div className="flex flex-col gap-0.5">
+              <span className="font-label text-label-sm text-light-on-surface-variant">My registrations</span>
+              <span className="font-headline text-headline-md text-light-on-surface tabular-nums">
+                {registrations.length}
+              </span>
+            </div>
+            <span className="font-label text-label-xs text-light-on-surface-variant">
+              {confirmedRegs.length} confirmed
             </span>
           </Link>
 
           <Link
             to="/events"
-            className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-lg flex flex-col gap-xs shadow-sm no-underline hover:border-light-primary transition-colors"
+            className="px-lg py-md flex items-center justify-between gap-sm no-underline hover:bg-light-surface-container-low/60 transition-colors"
           >
-            <span className="font-label text-label-md text-light-on-surface-variant">Open Campus Events</span>
-            <span className="font-headline text-display-sm text-success font-bold tabular-nums">
-              {events.length}
-            </span>
-            <span className="font-label text-label-sm text-light-on-surface-variant">
-              Published for student sign-up
-            </span>
+            <div className="flex flex-col gap-0.5">
+              <span className="font-label text-label-sm text-light-on-surface-variant">Open events</span>
+              <span className="font-headline text-headline-md text-light-on-surface tabular-nums">
+                {events.length}
+              </span>
+            </div>
+            <span className="font-label text-label-xs text-light-primary">Browse →</span>
           </Link>
 
           <Link
             to="/clubs"
-            className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-lg flex flex-col gap-xs shadow-sm no-underline hover:border-light-primary transition-colors"
+            className="px-lg py-md flex items-center justify-between gap-sm no-underline hover:bg-light-surface-container-low/60 transition-colors"
           >
-            <span className="font-label text-label-md text-light-on-surface-variant">Joined &amp; Followed Clubs</span>
-            <span className="font-headline text-display-sm text-info-primary font-bold tabular-nums">
-              {clubs.filter((c) => c.status === 'Active Member' || c.status === 'Following').length}
-            </span>
-            <span className="font-label text-label-sm text-light-on-surface-variant">
-              Across {clubs.length} university societies
+            <div className="flex flex-col gap-0.5">
+              <span className="font-label text-label-sm text-light-on-surface-variant">Clubs</span>
+              <span className="font-headline text-headline-md text-light-on-surface tabular-nums">
+                {joinedClubCount}
+              </span>
+            </div>
+            <span className="font-label text-label-xs text-light-on-surface-variant">
+              of {clubs.length} societies
             </span>
           </Link>
 
           <Link
             to="/notifications"
-            className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-lg flex flex-col gap-xs shadow-sm no-underline hover:border-light-primary transition-colors"
+            className="px-lg py-md flex items-center justify-between gap-sm no-underline hover:bg-light-surface-container-low/60 transition-colors"
           >
-            <span className="font-label text-label-md text-light-on-surface-variant">Unread Notifications</span>
-            <span className="font-headline text-display-sm text-warning font-bold tabular-nums">
-              {unreadNotifs.length}
-            </span>
-            <span className="font-label text-label-sm text-light-on-surface-variant">
-              Alerts &amp; approval notices
-            </span>
+            <div className="flex flex-col gap-0.5">
+              <span className="font-label text-label-sm text-light-on-surface-variant">Unread alerts</span>
+              <span className="font-headline text-headline-md text-light-on-surface tabular-nums">
+                {unreadNotifs.length}
+              </span>
+            </div>
+            {unreadNotifs.length > 0 && (
+              <span className="w-2 h-2 rounded-full bg-light-primary shrink-0" aria-hidden="true" />
+            )}
           </Link>
         </section>
 
-        {/* Two-column body */}
+        {/* Up Next Ticket Strip (Only when student has an active confirmed pass) */}
+        {nextConfirmedReg && (
+          <section
+            aria-label="Next registered event"
+            className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md px-lg py-md flex flex-col sm:flex-row sm:items-center justify-between gap-md"
+          >
+            <div className="flex items-center gap-md min-w-0">
+              <div className="w-10 h-10 rounded-md bg-light-primary/10 text-light-primary flex items-center justify-center shrink-0">
+                <span className="material-symbols-outlined text-[20px]">confirmation_number</span>
+              </div>
+              <div className="flex flex-col min-w-0">
+                <div className="flex items-center gap-sm flex-wrap">
+                  <span className="font-label text-label-xs uppercase tracking-wider text-light-primary">
+                    Up next
+                  </span>
+                  <span className="font-mono text-mono-xs text-light-on-surface-variant">
+                    {nextConfirmedReg.reg_code}
+                  </span>
+                  <StatusChip
+                    label={nextConfirmedReg.status === 'checked_in' ? 'Checked in' : 'Confirmed'}
+                    status="confirmed"
+                  />
+                </div>
+                <span className="font-title text-title-md text-light-on-surface truncate">
+                  {nextConfirmedReg.event_title}
+                </span>
+                {nextConfirmedEvent && (
+                  <span className="font-body text-body-xs text-light-on-surface-variant">
+                    {nextConfirmedEvent.start_date} · {nextConfirmedEvent.time} · {nextConfirmedEvent.venue}
+                  </span>
+                )}
+              </div>
+            </div>
+            <Link
+              to="/my-qr"
+              className="inline-flex items-center gap-xs px-md py-xs rounded border border-light-outline-variant bg-light-surface-container-low hover:bg-light-surface-container text-light-on-surface font-label text-label-md no-underline shrink-0 self-start sm:self-center transition-colors"
+            >
+              <span>Show QR pass</span>
+              <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+            </Link>
+          </section>
+        )}
+
+        {/* Main 8/4 Body */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-xl items-start">
-          {/* Featured Events */}
+          {/* Upcoming Events */}
           <section className="lg:col-span-8 flex flex-col gap-md">
             <div className="flex items-center justify-between">
-              <h2 className="font-headline text-headline-sm text-light-on-surface font-semibold m-0">
-                Featured Campus Events
+              <h2 className="font-headline text-headline-sm text-light-on-surface m-0">
+                Upcoming events
               </h2>
               <Link to="/events" className="font-label text-label-md text-light-primary no-underline hover:underline">
-                View All Events →
+                View all →
               </Link>
             </div>
 
             {loading ? (
-              <div className="p-xl text-center text-light-on-surface-variant">Loading upcoming events...</div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-md">
+                {[1, 2, 3, 4].map((i) => (
+                  <div key={i} className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden h-64">
+                    <div className="h-32 bg-light-surface-container-low" />
+                    <div className="p-md flex flex-col gap-sm">
+                      <div className="h-3 w-28 bg-light-surface-container-low rounded" />
+                      <div className="h-4 w-3/4 bg-light-surface-container-low rounded" />
+                      <div className="h-3 w-1/2 bg-light-surface-container-low rounded" />
+                    </div>
+                  </div>
+                ))}
+              </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-md">
                 {events.slice(0, 4).map((ev) => {
                   const userReg = registrations.find((r) => r.event_id === ev.id);
+                  const pct = ev.capacity > 0 ? Math.min(100, Math.round((ev.registered / ev.capacity) * 100)) : 0;
                   return (
                     <article
                       key={ev.id}
-                      className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden shadow-sm flex flex-col"
+                      className="bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-outline rounded-md overflow-hidden flex flex-col transition-colors"
                     >
-                      <div className="h-36 relative bg-slate-900 overflow-hidden">
+                      <Link to={`/events/${ev.id}`} className="h-36 relative bg-light-surface-container-low overflow-hidden block">
                         <img
                           src={getEventCoverImage(ev)}
                           alt={ev.title}
+                          loading="lazy"
+                          decoding="async"
                           className="w-full h-full object-cover"
                           onError={(e) => {
-                            (e.currentTarget as HTMLImageElement).src = 'https://images.unsplash.com/photo-1523580494863-6f3031224c94?auto=format&fit=crop&w=1200&q=80';
+                            (e.currentTarget as HTMLImageElement).src =
+                              '/lnbti-campus-bg.jpg';
                           }}
                         />
-                        {userReg && (
-                          <div className="absolute top-2 right-2">
-                            <StatusChip
-                              label={userReg.status === 'checked_in' ? 'Checked In' : userReg.status.replace('_', ' ')}
-                              status={userReg.status === 'checked_in' ? 'confirmed' : userReg.status}
-                            />
-                          </div>
-                        )}
-                      </div>
+                      </Link>
                       <div className="p-md flex flex-col gap-xs flex-1 justify-between">
-                        <div>
-                          <span className="font-label text-label-sm text-light-primary font-semibold">
-                            {ev.category} · {ev.club_name}
-                          </span>
-                          <h3 className="font-title text-title-md text-light-on-surface font-semibold m-0 mt-0.5">
-                            {ev.title}
-                          </h3>
-                          <p className="font-body text-body-sm text-light-on-surface-variant m-0 mt-1">
+                        <div className="flex flex-col gap-1">
+                          <div className="flex items-center justify-between gap-xs">
+                            <span className="font-label text-label-sm text-light-on-surface-variant truncate">
+                              {ev.club_name} · {ev.category}
+                            </span>
+                            {userReg && (
+                              <StatusChip
+                                label={userReg.status === 'checked_in' ? 'Checked in' : userReg.status.replace('_', ' ')}
+                                status={userReg.status === 'checked_in' ? 'confirmed' : userReg.status}
+                              />
+                            )}
+                          </div>
+                          <Link to={`/events/${ev.id}`} className="no-underline">
+                            <h3 className="font-title text-title-md text-light-on-surface hover:text-light-primary transition-colors m-0">
+                              {ev.title}
+                            </h3>
+                          </Link>
+                          <p className="font-body text-body-xs text-light-on-surface-variant m-0">
                             {ev.start_date} · {ev.venue}
                           </p>
-                          {/* Visual Capacity Bar */}
                           {ev.capacity > 0 && (
-                            <div className="flex flex-col gap-1 pt-2">
-                              <div className="flex justify-between items-center text-[11px] font-label">
-                                <span className="text-light-on-surface-variant">Capacity</span>
-                                <span className={`font-semibold tabular-nums ${ev.registered >= ev.capacity ? 'text-light-error' : (ev.registered / ev.capacity) >= 0.8 ? 'text-warning' : 'text-light-primary'}`}>
-                                  {ev.registered} / {ev.capacity} ({Math.min(100, Math.round((ev.registered / ev.capacity) * 100))}%)
-                                </span>
-                              </div>
-                              <div className="h-1.5 w-full bg-light-surface-container rounded-full overflow-hidden">
+                            <div className="flex items-center gap-sm pt-xs">
+                              <div className="h-1 flex-1 bg-light-surface-container rounded-full overflow-hidden">
                                 <div
                                   className={`h-full rounded-full ${
                                     ev.registered >= ev.capacity
                                       ? 'bg-light-error'
-                                      : (ev.registered / ev.capacity) >= 0.8
+                                      : pct >= 80
                                       ? 'bg-warning'
                                       : 'bg-light-primary'
                                   }`}
-                                  style={{ width: `${Math.min(100, Math.round((ev.registered / ev.capacity) * 100))}%` }}
+                                  style={{ width: `${pct}%` }}
                                 />
                               </div>
+                              <span className="font-mono text-mono-xs text-light-on-surface-variant tabular-nums shrink-0">
+                                {ev.registered}/{ev.capacity}
+                              </span>
                             </div>
                           )}
                         </div>
                         <div className="flex items-center justify-between pt-sm border-t border-light-outline-variant mt-sm">
-                          <span className="font-mono text-mono-sm font-bold text-light-on-surface">
-                            {ev.fee > 0 ? `LKR ${ev.fee}` : 'Free'}
+                          <span className="font-mono text-mono-sm text-light-on-surface">
+                            {ev.fee > 0 ? `LKR ${ev.fee.toLocaleString()}` : 'Free'}
                           </span>
                           <Link
                             to={`/events/${ev.id}`}
-                            className="font-label text-label-md text-light-primary font-semibold no-underline hover:underline"
+                            className="font-label text-label-md text-light-primary no-underline hover:underline"
                           >
-                            {userReg ? 'View Ticket →' : 'Details →'}
+                            {userReg ? 'View ticket →' : 'Details →'}
                           </Link>
                         </div>
                       </div>
@@ -247,41 +317,43 @@ export const Home: React.FC = () => {
             )}
           </section>
 
-          {/* Latest Notifications */}
-          <aside className="lg:col-span-4 bg-light-surface-container-lowest border border-light-outline-variant rounded-md shadow-sm overflow-hidden">
-            <div className="px-lg py-md border-b border-light-outline-variant flex items-center justify-between bg-light-surface-container-low/50">
-              <h2 className="font-headline text-headline-sm text-light-on-surface font-semibold m-0">
-                Recent Alerts
+          {/* Recent Activity */}
+          <aside className="lg:col-span-4 bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
+            <div className="px-lg py-md border-b border-light-outline-variant flex items-center justify-between">
+              <h2 className="font-headline text-headline-sm text-light-on-surface m-0">
+                Recent activity
               </h2>
               <Link to="/notifications" className="font-label text-label-md text-light-primary no-underline hover:underline">
-                View All
+                All
               </Link>
             </div>
             <div className="divide-y divide-light-outline-variant">
-              {notifications.slice(0, 4).map((n) => (
+              {notifications.slice(0, 5).map((n) => (
                 <Link
                   key={n.id}
                   to={n.link || '/notifications'}
                   onClick={() => {
                     if (!n.read) dataService.markNotificationRead(n.id);
                   }}
-                  className="p-md flex flex-col gap-xs no-underline hover:bg-light-surface-container-low/40 transition-colors"
+                  className="px-lg py-md flex flex-col gap-0.5 no-underline hover:bg-light-surface-container-low/50 transition-colors"
                 >
                   <div className="flex items-center justify-between gap-xs">
-                    <span className="font-title text-title-sm text-light-on-surface font-semibold">
+                    <span className="font-title text-title-sm text-light-on-surface">
                       {n.title}
                     </span>
                     {!n.read && <span className="w-2 h-2 rounded-full bg-light-primary shrink-0" />}
                   </div>
-                  <p className="font-body text-body-sm text-light-on-surface-variant m-0 line-clamp-2">
+                  <p className="font-body text-body-xs text-light-on-surface-variant m-0 line-clamp-2">
                     {n.description}
                   </p>
-                  <span className="font-label text-label-sm text-light-on-surface-variant">{n.timestamp}</span>
+                  <span className="font-label text-label-xs text-light-on-surface-variant/80 mt-0.5">
+                    {n.timestamp}
+                  </span>
                 </Link>
               ))}
               {notifications.length === 0 && (
                 <div className="p-lg text-center text-light-on-surface-variant font-body text-body-sm">
-                  You have no notifications.
+                  You're all caught up.
                 </div>
               )}
             </div>

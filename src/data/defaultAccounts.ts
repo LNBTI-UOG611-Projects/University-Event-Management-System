@@ -27,6 +27,9 @@ export interface UserProfile {
   pref_registration?: boolean;
   pref_reminders?: boolean;
   pref_announcements?: boolean;
+  custom_role_id?: string | null;
+  custom_role_name?: string | null;
+  custom_role_active?: boolean;
 }
 
 export const defaultAccounts: Record<string, UserProfile> = {

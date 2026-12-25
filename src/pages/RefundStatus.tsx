@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AppLayout } from '../components/AppLayout';
+import { StatusChip } from '../components/StatusChip';
+import { ListSkeleton } from '../components/LoadingSkeleton';
 import { useAuth } from '../context/AuthContext';
 import { dataService } from '../services/dataService';
 import { RefundRequestItem } from '../types';
@@ -27,7 +29,7 @@ export const RefundStatus: React.FC = () => {
 
   return (
     <AppLayout>
-      <main className="p-lg md:p-xl max-w-[1100px] w-full mx-auto flex flex-col gap-xl">
+      <main className="p-lg md:p-xl max-w-4xl w-full mx-auto flex flex-col gap-xl">
         <header className="flex flex-col md:flex-row md:items-center justify-between gap-md">
           <div className="flex flex-col gap-xs">
             <h1 className="font-headline text-headline-lg text-light-on-surface font-semibold m-0">
@@ -46,7 +48,7 @@ export const RefundStatus: React.FC = () => {
         </header>
 
         {loading ? (
-          <div className="p-xl text-center text-light-on-surface-variant">Loading refund claims...</div>
+          <ListSkeleton rows={3} />
         ) : refunds.length === 0 ? (
           <section className="p-xl bg-light-surface-container-lowest border border-light-outline-variant rounded-md text-center flex flex-col gap-sm">
             <span className="material-symbols-outlined text-[40px] text-light-on-surface-variant">receipt_long</span>
@@ -62,7 +64,7 @@ export const RefundStatus: React.FC = () => {
               return (
                 <article
                   key={item.id}
-                  className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-lg flex flex-col gap-md shadow-sm"
+                  className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-lg flex flex-col gap-md"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-sm pb-sm border-b border-light-outline-variant">
                     <div>
@@ -77,21 +79,11 @@ export const RefundStatus: React.FC = () => {
                       </span>
                     </div>
 
-                    <div className="text-left sm:text-right">
+                    <div className="text-left sm:text-right flex flex-col sm:items-end gap-1">
                       <div className="font-mono text-headline-sm font-bold text-light-on-surface">
                         LKR {item.amount.toLocaleString()}
                       </div>
-                      <span
-                        className={`inline-flex px-sm py-0.5 rounded-full font-label text-label-sm ${
-                          item.status === 'Completed'
-                            ? 'bg-success-container text-on-success-container'
-                            : item.status === 'Rejected'
-                            ? 'bg-light-error-container text-light-on-error-container'
-                            : 'bg-info-container text-on-info-container'
-                        }`}
-                      >
-                        {item.status}
-                      </span>
+                      <StatusChip label={item.status} status={item.status} />
                     </div>
                   </div>
 

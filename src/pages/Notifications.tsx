@@ -6,6 +6,7 @@ import { CommitteeLayout } from '../components/CommitteeLayout';
 import { CoordinatorLayout } from '../components/CoordinatorLayout';
 import { AuthorityLayout } from '../components/AuthorityLayout';
 import { VerificationLayout } from '../components/VerificationLayout';
+import { ListSkeleton } from '../components/LoadingSkeleton';
 import { AdminLayout } from '../components/AdminLayout';
 import { useAuth } from '../context/AuthContext';
 import { dataService } from '../services/dataService';
@@ -29,7 +30,7 @@ export const Notifications: React.FC = () => {
 
   useEffect(() => {
     loadNotifications();
-    const unsub = dataService.subscribe(loadNotifications);
+    const unsub = dataService.subscribe(loadNotifications, ['notifications']);
     return () => unsub();
   }, [user?.id]);
 
@@ -76,7 +77,7 @@ export const Notifications: React.FC = () => {
   const unreadCount = notifications.filter((n) => !n.read).length;
 
   return renderWithRoleLayout(
-    <main className="p-lg md:p-xl max-w-[1000px] w-full mx-auto flex flex-col gap-xl">
+    <main className="p-lg md:p-xl max-w-4xl w-full mx-auto flex flex-col gap-xl">
       <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-md">
         <div className="flex flex-col gap-xs">
           <h1 className="font-headline text-headline-lg text-light-on-surface font-semibold m-0">
@@ -109,10 +110,11 @@ export const Notifications: React.FC = () => {
         </div>
       </header>
 
-      <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md shadow-sm divide-y divide-light-outline-variant overflow-hidden">
-        {loading ? (
-          <div className="p-xl text-center text-light-on-surface-variant">Loading alerts...</div>
-        ) : shown.length === 0 ? (
+      {loading ? (
+        <ListSkeleton rows={5} />
+      ) : (
+      <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md divide-y divide-light-outline-variant overflow-hidden">
+        {shown.length === 0 ? (
           <div className="p-xl text-center text-light-on-surface-variant">No notifications to display.</div>
         ) : (
           shown.map((notif) => (
@@ -171,6 +173,7 @@ export const Notifications: React.FC = () => {
           ))
         )}
       </section>
+      )}
     </main>
   );
 };

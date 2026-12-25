@@ -4,7 +4,7 @@ import { AppLayout } from '../components/AppLayout';
 import { StatusChip } from '../components/StatusChip';
 import { useAuth } from '../context/AuthContext';
 import { dataService } from '../services/dataService';
-import { EventItem, RegistrationItem, ClubPostItem } from '../types';
+import { EventItem, RegistrationItem, ClubPostItem, ProposalItem } from '../types';
 import { getEventCoverImage, getEventFlyerImage } from '../utils/eventImages';
 
 export const EventDetails: React.FC = () => {
@@ -13,6 +13,7 @@ export const EventDetails: React.FC = () => {
   const { user } = useAuth();
 
   const [event, setEvent] = useState<EventItem | null>(null);
+  const [proposal, setProposal] = useState<ProposalItem | null>(null);
   const [userRegistration, setUserRegistration] = useState<RegistrationItem | null>(null);
   const [attendees, setAttendees] = useState<RegistrationItem[]>([]);
   const [posts, setPosts] = useState<ClubPostItem[]>([]);
@@ -23,16 +24,16 @@ export const EventDetails: React.FC = () => {
 
   const downloadICS = () => {
     if (!event) return;
-    const cleanDate = (event.start_date || '2026-12-01').replace(/-/g, '');
+    const cleanDate = (shownDate || '2026-12-01').replace(/-/g, '');
     const icsData = [
       'BEGIN:VCALENDAR',
       'VERSION:2.0',
       'PRODID:-//CampusPulse//LNBTI Event Calendar//EN',
       'CALSCALE:GREGORIAN',
       'BEGIN:VEVENT',
-      `SUMMARY:${event.title}`,
-      `DESCRIPTION:${(event.description || '').replace(/\n/g, ' ')}`,
-      `LOCATION:${event.venue}`,
+      `SUMMARY:${shownTitle}`,
+      `DESCRIPTION:${(shownDescription || '').replace(/\n/g, ' ')}`,
+      `LOCATION:${shownVenue}`,
       `DTSTART;VALUE=DATE:${cleanDate}`,
       `ORGANIZER;CN=${event.club_name}:noreply@lnbti.edu.lk`,
       'STATUS:CONFIRMED',
@@ -44,7 +45,7 @@ export const EventDetails: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const a = window.document.createElement('a');
     a.href = url;
-    a.download = `${event.title.replace(/[^a-zA-Z0-9]/g, '_')}.ics`;
+    a.download = `${shownTitle.replace(/[^a-zA-Z0-9]/g, '_')}.ics`;
     window.document.body.appendChild(a);
     a.click();
     window.document.body.removeChild(a);
@@ -70,6 +71,15 @@ export const EventDetails: React.FC = () => {
           dataService.getClubPosts(false),
         ]);
         setEvent(ev);
+        // C4 — prefer the immutable approved snapshot over the mutable event row.
+        if (ev?.proposal_id) {
+          try {
+            const prop = await dataService.getProposalById(ev.proposal_id);
+            setProposal(prop);
+          } catch {
+            setProposal(null);
+          }
+        }
 
         const activeReg = userRegs.find(
           (r) => r.event_id === id && r.status !== 'cancelled' && r.status !== 'rejected'
@@ -92,7 +102,7 @@ export const EventDetails: React.FC = () => {
   if (loading) {
     return (
       <AppLayout>
-        <main className="p-xl max-w-[1100px] mx-auto text-center text-light-on-surface-variant">
+        <main className="p-xl max-w-7xl mx-auto text-center text-light-on-surface-variant">
           Loading event details...
         </main>
       </AppLayout>
@@ -102,7 +112,7 @@ export const EventDetails: React.FC = () => {
   if (!event) {
     return (
       <AppLayout>
-        <main className="p-xl max-w-[900px] mx-auto text-center flex flex-col gap-md">
+        <main className="p-xl max-w-7xl mx-auto text-center flex flex-col gap-md">
           <h1 className="font-headline text-headline-md text-light-on-surface font-semibold">
             Event Edition Not Found
           </h1>
@@ -116,10 +126,19 @@ export const EventDetails: React.FC = () => {
 
   const seatsLeft = Math.max(0, event.capacity - event.registered);
   const canRegister = event.status === 'published' && seatsLeft > 0 && !userRegistration;
+  // C4 — approved snapshot is the source of truth for what students read.
+  const approved = proposal?.published_snapshot;
+  const shownTitle = approved?.title || event.title;
+  const shownDescription = approved?.description || event.description;
+  const shownVenue = approved?.venue || event.venue;
+  const shownDate = approved?.event_date || event.start_date;
+  const shownTime = approved?.time || event.time;
+  const shownFee = approved ? approved.fee : event.fee;
+  const shownCapacity = approved?.capacity || event.capacity;
 
   return (
     <AppLayout>
-      <main className="p-lg md:p-xl max-w-[1200px] w-full mx-auto flex flex-col gap-xl">
+      <main className="p-lg md:p-xl max-w-7xl w-full mx-auto flex flex-col gap-xl">
         <div className="flex items-center gap-xs text-label-md text-light-on-surface-variant">
           <button
             type="button"
@@ -141,30 +160,30 @@ export const EventDetails: React.FC = () => {
         )}
 
         {/* Hero Card */}
-        <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg overflow-hidden shadow-sm">
-          <div className="h-56 md:h-72 relative bg-slate-900">
+        <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
+          <div className="h-56 md:h-72 relative bg-light-surface-container-low">
             <img
               src={getEventCoverImage(event)}
               alt={event.title}
               className="w-full h-full object-cover"
               onError={(e) => {
-                (e.currentTarget as HTMLImageElement).src = 'https://images.unsplash.com/photo-1523580494863-6f3031224c94?auto=format&fit=crop&w=1200&q=80';
+                (e.currentTarget as HTMLImageElement).src = '/lnbti-campus-bg.jpg';
               }}
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent flex flex-col justify-end p-lg md:p-xl text-white">
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent flex flex-col justify-end p-lg md:p-xl text-white">
               <div className="flex items-center gap-sm flex-wrap mb-xs">
-                <span className="px-sm py-0.5 rounded bg-teal-500 text-slate-950 font-label text-label-sm font-bold">
+                <span className="px-sm py-0.5 rounded bg-white/15 text-white border border-white/20 backdrop-blur-sm font-label text-label-sm">
                   {event.category}
                 </span>
-                <span className="font-label text-label-md text-slate-200">{event.club_name}</span>
+                <span className="font-label text-label-md text-white/85">{event.club_name}</span>
                 {event.manual_approval && (
-                  <span className="px-sm py-0.5 rounded bg-amber-400/90 text-slate-950 font-label text-label-sm font-bold">
-                    Organizer Screening Enabled
+                  <span className="px-sm py-0.5 rounded bg-black/50 text-white/90 border border-white/15 backdrop-blur-sm font-label text-label-xs">
+                    Organizer approval required
                   </span>
                 )}
               </div>
               <h1 className="font-headline text-headline-lg md:text-display-sm font-bold m-0 text-white">
-                {event.title}
+                {shownTitle}
               </h1>
             </div>
           </div>
@@ -230,7 +249,7 @@ export const EventDetails: React.FC = () => {
                   to={`/events/${event.id}/register`}
                   className="px-lg py-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg font-semibold no-underline hover:bg-light-primary-container"
                 >
-                  Register Now · {event.fee > 0 ? `LKR ${event.fee}` : 'Free'}
+                  Register Now · {shownFee > 0 ? `LKR ${shownFee}` : 'Free'}
                 </Link>
               ) : event.status === 'published' && seatsLeft === 0 ? (
                 joinedWaitlist ? (
@@ -270,7 +289,7 @@ export const EventDetails: React.FC = () => {
                       About This Event
                     </h2>
                     <p className="font-body text-body-md text-light-on-surface-variant m-0 leading-relaxed">
-                      {event.description}
+                      {shownDescription}
                     </p>
                   </section>
 
@@ -377,15 +396,15 @@ export const EventDetails: React.FC = () => {
               <dl className="flex flex-col gap-sm text-body-md m-0">
                 <div className="flex justify-between">
                   <dt className="text-light-on-surface-variant">Date</dt>
-                  <dd className="font-semibold m-0">{event.start_date}</dd>
+                  <dd className="font-semibold m-0">{shownDate}</dd>
                 </div>
                 <div className="flex justify-between">
                   <dt className="text-light-on-surface-variant">Time</dt>
-                  <dd className="font-semibold m-0">{event.time}</dd>
+                  <dd className="font-semibold m-0">{shownTime}</dd>
                 </div>
                 <div className="flex justify-between">
                   <dt className="text-light-on-surface-variant">Venue</dt>
-                  <dd className="font-semibold m-0 text-right">{event.venue}</dd>
+                  <dd className="font-semibold m-0 text-right">{shownVenue}</dd>
                 </div>
                 <div className="flex justify-between">
                   <dt className="text-light-on-surface-variant">Eligibility</dt>
@@ -393,12 +412,12 @@ export const EventDetails: React.FC = () => {
                 </div>
                 <div className="flex justify-between">
                   <dt className="text-light-on-surface-variant">Seats Remaining</dt>
-                  <dd className="font-semibold m-0 tabular-nums">{seatsLeft} / {event.capacity}</dd>
+                  <dd className="font-semibold m-0 tabular-nums">{seatsLeft} / {shownCapacity}</dd>
                 </div>
                 <div className="flex justify-between pt-sm border-t border-light-outline-variant">
                   <dt className="text-light-on-surface-variant">Fee</dt>
                   <dd className="font-mono font-bold text-light-primary m-0">
-                    {event.fee > 0 ? `LKR ${event.fee.toLocaleString()}` : 'Free'}
+                    {shownFee > 0 ? `LKR ${shownFee.toLocaleString()}` : 'Free'}
                   </dd>
                 </div>
               </dl>
@@ -418,6 +437,8 @@ export const EventDetails: React.FC = () => {
                   <img
                     src={getEventFlyerImage(event)}
                     alt={`${event.title} Flyer`}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-auto object-cover max-h-56"
                     onError={(e) => {
                       (e.currentTarget as HTMLImageElement).src = getEventCoverImage(event);

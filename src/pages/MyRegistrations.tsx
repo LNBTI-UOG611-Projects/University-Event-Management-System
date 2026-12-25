@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AppLayout } from '../components/AppLayout';
 import { StatusChip } from '../components/StatusChip';
+import { ListSkeleton } from '../components/LoadingSkeleton';
 import { useAuth } from '../context/AuthContext';
 import { dataService } from '../services/dataService';
 import { RegistrationItem } from '../types';
@@ -62,14 +63,14 @@ export const MyRegistrations: React.FC = () => {
 
   return (
     <AppLayout>
-      <main className="p-lg md:p-xl max-w-[1400px] w-full mx-auto flex flex-col gap-xl">
+      <main className="p-lg md:p-xl max-w-7xl w-full mx-auto flex flex-col gap-xl">
         <header className="flex flex-col md:flex-row md:items-center justify-between gap-md">
           <div className="flex flex-col gap-xs">
             <h1 className="font-headline text-headline-lg text-light-on-surface font-semibold m-0">
               My Registrations &amp; Passes
             </h1>
             <p className="font-body text-body-md text-light-on-surface-variant m-0">
-              Manage active seat holds, payment obligations, dynamic QR entry tickets, and cancellation refunds.
+              Your upcoming tickets, pending payments, and check-in history.
             </p>
           </div>
           <Link
@@ -105,7 +106,7 @@ export const MyRegistrations: React.FC = () => {
         </div>
 
         {loading ? (
-          <div className="p-xl text-center text-light-on-surface-variant">Loading registrations...</div>
+          <ListSkeleton rows={4} />
         ) : filtered.length === 0 ? (
           <section className="p-xl bg-light-surface-container-lowest border border-light-outline-variant rounded-md text-center text-light-on-surface-variant">
             No registrations in this category.
@@ -118,15 +119,17 @@ export const MyRegistrations: React.FC = () => {
               return (
                 <article
                   key={reg.id}
-                  className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-md md:p-lg flex flex-col md:flex-row md:items-center justify-between gap-md shadow-sm"
+                  className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-md md:p-lg flex flex-col md:flex-row md:items-center justify-between gap-md"
                 >
                   <div className="flex items-start gap-md">
                     <img
                       src={getEventCoverImage({ id: reg.event_id, image_url: reg.image_url, title: reg.event_title })}
                       alt={reg.event_title}
+                      loading="lazy"
+                      decoding="async"
                       className="w-20 h-20 rounded object-cover shrink-0 bg-slate-800 hidden sm:block"
                       onError={(e) => {
-                        (e.currentTarget as HTMLImageElement).src = 'https://images.unsplash.com/photo-1523580494863-6f3031224c94?auto=format&fit=crop&w=1200&q=80';
+                        (e.currentTarget as HTMLImageElement).src = '/lnbti-campus-bg.jpg';
                       }}
                     />
                     <div className="flex flex-col gap-xs">
@@ -174,7 +177,7 @@ export const MyRegistrations: React.FC = () => {
                     {reg.status === 'payment_pending' && (
                       <Link
                         to={`/payments?reg=${reg.reg_code}&event=${encodeURIComponent(reg.event_title)}&amount=${reg.fee}`}
-                        className="px-md py-xs rounded bg-warning text-slate-950 font-label text-label-md font-bold no-underline"
+                        className="px-md py-xs rounded bg-warning text-on-warning font-label text-label-md font-bold no-underline"
                       >
                         Complete Payment
                       </Link>

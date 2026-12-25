@@ -5,6 +5,9 @@ import { useAuth } from '../context/AuthContext';
 import { dataService } from '../services/dataService';
 import { ClubItem, EventItem, ClubPostItem } from '../types';
 import { getEventCoverImage } from '../utils/eventImages';
+import { ClubLogo } from '../components/ClubLogo';
+import { StatusChip } from '../components/StatusChip';
+import { getClubBrand } from '../utils/clubLogos';
 
 export const ClubProfile: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -60,7 +63,7 @@ export const ClubProfile: React.FC = () => {
   if (loading) {
     return (
       <AppLayout>
-        <main className="p-xl max-w-[1100px] mx-auto text-center text-light-on-surface-variant">
+        <main className="p-xl max-w-7xl mx-auto text-center text-light-on-surface-variant">
           Loading club profile...
         </main>
       </AppLayout>
@@ -70,7 +73,7 @@ export const ClubProfile: React.FC = () => {
   if (!club) {
     return (
       <AppLayout>
-        <main className="p-xl max-w-[900px] mx-auto text-center flex flex-col gap-md">
+        <main className="p-xl max-w-7xl mx-auto text-center flex flex-col gap-md">
           <h1 className="font-headline text-headline-md m-0">Club Not Found</h1>
           <Link to="/clubs" className="text-light-primary font-label text-label-md">← Back to Clubs Directory</Link>
         </main>
@@ -80,32 +83,44 @@ export const ClubProfile: React.FC = () => {
 
   return (
     <AppLayout>
-      <main className="p-lg md:p-xl max-w-[1200px] w-full mx-auto flex flex-col gap-xl">
+      <main className="p-lg md:p-xl max-w-7xl w-full mx-auto flex flex-col gap-xl">
         <Link to="/clubs" className="inline-flex items-center gap-xs text-light-on-surface-variant font-label text-label-md no-underline w-fit">
           <span className="material-symbols-outlined text-[18px]">arrow_back</span>
           <span>Clubs Directory</span>
         </Link>
 
         {/* Club Header Card */}
-        <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-lg md:p-xl shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-lg">
-          <div className="flex flex-col gap-xs max-w-2xl">
-            <div className="flex items-center gap-sm flex-wrap">
-              <span className="font-label text-label-sm text-light-primary font-semibold uppercase">
-                {club.category}
-              </span>
-              <span className="px-sm py-0.5 rounded-full bg-light-surface-container-low text-light-on-surface font-label text-label-sm">
-                {club.status}
-              </span>
-            </div>
-            <h1 className="font-headline text-headline-lg text-light-on-surface font-bold m-0">
-              {club.name}
-            </h1>
-            <p className="font-body text-body-md text-light-on-surface-variant m-0">
-              {club.description}
-            </p>
-            <div className="font-label text-label-md text-light-on-surface-variant pt-xs">
-              Faculty Lead / President: <strong>{club.lead}</strong> · {club.member_count} active members · Annual Dues:{' '}
-              <strong>{club.annual_fee > 0 ? `LKR ${club.annual_fee}` : 'Free'}</strong>
+        <section className="relative bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden p-lg md:p-xl flex flex-col md:flex-row md:items-center justify-between gap-lg">
+          <span
+            aria-hidden="true"
+            className={`absolute top-0 left-0 right-0 h-0.5 ${getClubBrand(club).accentBar}`}
+          />
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-lg max-w-2xl">
+            <ClubLogo
+              id={club.id}
+              name={club.name}
+              category={club.category}
+              logoUrl={club.logo_url}
+              size="xl"
+              highlighted
+            />
+            <div className="flex flex-col gap-xs">
+              <div className="flex items-center gap-sm flex-wrap">
+                <span className="font-label text-label-sm text-light-on-surface-variant">
+                  {club.category}
+                </span>
+                <StatusChip label={club.status} status={club.status} />
+              </div>
+              <h1 className="font-headline text-headline-lg text-light-on-surface font-bold m-0">
+                {club.name}
+              </h1>
+              <p className="font-body text-body-md text-light-on-surface-variant m-0">
+                {club.description}
+              </p>
+              <div className="font-label text-label-md text-light-on-surface-variant pt-xs">
+                Lead: <strong>{club.lead}</strong> · {club.member_count} members · Dues:{' '}
+                <strong>{club.annual_fee > 0 ? `LKR ${club.annual_fee}` : 'Free'}</strong>
+              </div>
             </div>
           </div>
 
@@ -136,7 +151,7 @@ export const ClubProfile: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-xl items-start">
           {/* Announcements & Upcoming Events */}
           <div className="lg:col-span-8 flex flex-col gap-lg">
-            <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-lg flex flex-col gap-md shadow-sm">
+            <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-lg flex flex-col gap-md">
               <h2 className="font-headline text-headline-sm text-light-on-surface font-semibold m-0">
                 Recent Club Posts &amp; Notices ({clubPosts.length})
               </h2>
@@ -177,14 +192,16 @@ export const ClubProfile: React.FC = () => {
                   <Link
                     key={ev.id}
                     to={`/events/${ev.id}`}
-                    className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden shadow-sm no-underline hover:border-light-primary transition-colors"
+                    className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden no-underline hover:border-light-primary transition-colors"
                   >
                     <img
                       src={getEventCoverImage(ev)}
                       alt={ev.title}
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-32 object-cover"
                       onError={(e) => {
-                        (e.currentTarget as HTMLImageElement).src = 'https://images.unsplash.com/photo-1523580494863-6f3031224c94?auto=format&fit=crop&w=1200&q=80';
+                        (e.currentTarget as HTMLImageElement).src = '/lnbti-campus-bg.jpg';
                       }}
                     />
                     <div className="p-md">
@@ -200,7 +217,7 @@ export const ClubProfile: React.FC = () => {
           </div>
 
           {/* Committee Roster */}
-          <aside className="lg:col-span-4 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-lg flex flex-col gap-md shadow-sm">
+          <aside className="lg:col-span-4 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-lg flex flex-col gap-md">
             <h2 className="font-headline text-headline-sm text-light-on-surface font-semibold m-0">
               Executive Committee
             </h2>

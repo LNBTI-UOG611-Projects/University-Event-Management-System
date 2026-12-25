@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AppLayout } from '../components/AppLayout';
+import { CardGridSkeleton } from '../components/LoadingSkeleton';
 import { dataService } from '../services/dataService';
 import { EventItem } from '../types';
 
@@ -73,7 +74,7 @@ export const EventCalendar: React.FC = () => {
 
   return (
     <AppLayout>
-      <main className="p-lg md:p-xl max-w-[1400px] w-full mx-auto flex flex-col gap-xl">
+      <main className="p-lg md:p-xl max-w-7xl w-full mx-auto flex flex-col gap-xl">
         <header className="flex flex-col md:flex-row md:items-center justify-between gap-md">
           <div className="flex flex-col gap-xs">
             <h1 className="font-headline text-headline-lg text-light-on-surface font-semibold m-0">
@@ -132,9 +133,9 @@ export const EventCalendar: React.FC = () => {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-lg items-start">
           {/* Calendar Grid (8 cols) */}
-          <section className="lg:col-span-8 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-md shadow-sm">
+          <section className="lg:col-span-8 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-md">
             {loading ? (
-              <div className="p-xl text-center text-light-on-surface-variant">Loading schedule...</div>
+              <CardGridSkeleton count={6} columns={3} hasMedia={false} />
             ) : viewMode === 'month' ? (
               <div className="grid grid-cols-7 gap-xs">
                 {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
@@ -224,7 +225,7 @@ export const EventCalendar: React.FC = () => {
           </section>
 
           {/* Selected Day Agenda (4 cols) */}
-          <aside className="lg:col-span-4 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-lg flex flex-col gap-md shadow-sm">
+          <aside className="lg:col-span-4 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-lg flex flex-col gap-md">
             <h2 className="font-headline text-headline-sm text-light-on-surface font-semibold m-0">
               Agenda · {selectedDay} {MONTHS[viewMonth]} {viewYear}
             </h2>

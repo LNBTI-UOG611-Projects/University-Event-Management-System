@@ -81,7 +81,7 @@ export const SignUp: React.FC = () => {
         src="/lnbti-campus-bg.jpg"
         alt=""
         aria-hidden="true"
-        fetchPriority="high"
+        {...({ fetchpriority: 'high' } as React.ImgHTMLAttributes<HTMLImageElement>)}
         className="fixed inset-0 w-full h-full object-cover object-[35%_45%] select-none pointer-events-none"
       />
       <div

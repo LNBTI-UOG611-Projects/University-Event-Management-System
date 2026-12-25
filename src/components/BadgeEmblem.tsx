@@ -70,6 +70,8 @@ export const BadgeEmblem: React.FC<BadgeEmblemProps> = ({
         <img
           src={visual.src}
           alt={`${badge.name} medallion`}
+          loading="lazy"
+          decoding="async"
           onError={() => setImgFailed(true)}
           draggable={false}
           className={`w-full h-full object-contain transition-all duration-200 ease-out ${stateFilter}`}

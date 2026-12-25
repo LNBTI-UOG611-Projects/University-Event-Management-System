@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth, UserRole, getRoleHomeRoute, isDemoModeEnabled } from '../context/AuthContext';
+import { isLocalPreviewMode } from '../supabaseClient';
 
 export const Login: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -11,7 +12,7 @@ export const Login: React.FC = () => {
   const [showForgotModal, setShowForgotModal] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
   const [resetStatus, setResetStatus] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-  const [showDemoAccounts, setShowDemoAccounts] = useState(false);
+  const [showDemoAccounts, setShowDemoAccounts] = useState(isDemoModeEnabled);
   const navigate = useNavigate();
   const { signIn, signInDemoPreset, resetPassword } = useAuth();
 
@@ -87,7 +88,7 @@ export const Login: React.FC = () => {
         src="/lnbti-campus-bg.jpg"
         alt=""
         aria-hidden="true"
-        fetchPriority="high"
+        {...({ fetchpriority: 'high' } as React.ImgHTMLAttributes<HTMLImageElement>)}
         className="fixed inset-0 w-full h-full object-cover object-[35%_45%] select-none pointer-events-none"
       />
 
@@ -272,8 +273,8 @@ export const Login: React.FC = () => {
             </form>
           )}
 
-          {/* Demo Quick Role Switcher (Only visible when VITE_DEMO_MODE=true) */}
-          {isDemoModeEnabled && (
+          {/* Demo Quick Role Switcher (visible when VITE_DEMO_MODE=true or in local preview mode) */}
+          {(isDemoModeEnabled || isLocalPreviewMode) && (
             <div className="flex flex-col gap-xs pt-sm border-t border-white/15">
               <button
                 type="button"

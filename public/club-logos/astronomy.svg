@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <linearGradient id="astroGrad" x1="16" y1="12" x2="104" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E3A8A"/>
+      <stop offset="55%" stop-color="#1E1B4B"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <linearGradient id="planetGrad" x1="42" y1="42" x2="78" y2="78" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#6366F1"/>
+    </linearGradient>
+  </defs>
+  <!-- Cosmic circle -->
+  <circle cx="60" cy="60" r="50" fill="url(#astroGrad)"/>
+  <circle cx="60" cy="60" r="44" stroke="#93C5FD" stroke-opacity="0.28" stroke-width="2"/>
+  <!-- Stars -->
+  <path d="M84 29L86 34.5L91.5 36.5L86 38.5L84 44L82 38.5L76.5 36.5L82 34.5L84 29Z" fill="#FDE047"/>
+  <circle cx="34" cy="36" r="2.2" fill="#E0F2FE"/>
+  <circle cx="86" cy="82" r="2" fill="#BAE6FD"/>
+  <circle cx="38" cy="86" r="1.8" fill="#FDE68A"/>
+  <!-- Planet + tilted orbital ring -->
+  <circle cx="60" cy="60" r="19" fill="url(#planetGrad)"/>
+  <ellipse cx="60" cy="60" rx="36" ry="11" transform="rotate(-24 60 60)" stroke="#FDE047" stroke-width="4"/>
+  <path d="M44 50C49 44 57 41 64 42.5" stroke="#E0F2FE" stroke-opacity="0.55" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

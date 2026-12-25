@@ -11,10 +11,42 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   children,
   allowedRoles,
 }) => {
-  const { user, role, signOut } = useAuth();
+  const { user, role, accessBlocked, accessBlockedReason, signOut } = useAuth();
 
   if (!user) {
     return <Navigate to="/login" replace />;
+  }
+
+  if (accessBlocked || user.custom_role_active === false) {
+    return (
+      <main className="min-h-screen flex flex-col items-center justify-center p-md md:p-xl bg-light-surface gap-lg text-center font-body">
+        <div className="w-16 h-16 rounded-full bg-light-error-container text-light-error flex items-center justify-center">
+          <span className="material-symbols-outlined text-[36px]" aria-hidden="true">
+            block
+          </span>
+        </div>
+
+        <div className="flex flex-col gap-xs max-w-[480px]">
+          <h1 className="font-headline text-headline-md text-light-on-surface font-bold">
+            Account Access Disabled
+          </h1>
+          <p className="font-body text-body-md text-light-on-surface-variant">
+            {accessBlockedReason ||
+              `Your assigned custom role${user.custom_role_name ? ` (${user.custom_role_name})` : ''} is inactive. Access is blocked until Central Admin reactivates or reassigns your role.`}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-center gap-sm pt-sm">
+          <button
+            type="button"
+            onClick={() => signOut()}
+            className="px-md py-sm rounded bg-light-primary text-light-on-primary font-label text-label-md font-semibold border-0 hover:bg-light-primary-container transition-colors cursor-pointer"
+          >
+            Sign Out
+          </button>
+        </div>
+      </main>
+    );
   }
 
   // Strict RBAC enforcement: never render an escalation button to switch into disallowed roles

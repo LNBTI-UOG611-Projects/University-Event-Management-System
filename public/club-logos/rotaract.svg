@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <linearGradient id="rotGrad" x1="14" y1="14" x2="106" y2="106" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EC4899"/>
+      <stop offset="55%" stop-color="#BE185D"/>
+      <stop offset="100%" stop-color="#831843"/>
+    </linearGradient>
+    <linearGradient id="rotGold" x1="36" y1="36" x2="84" y2="84" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE047"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+  </defs>
+  <!-- Circular crest -->
+  <circle cx="60" cy="60" r="50" fill="url(#rotGrad)"/>
+  <circle cx="60" cy="60" r="44" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="2"/>
+  <!-- Service gear ring -->
+  <circle cx="60" cy="60" r="27" stroke="url(#rotGold)" stroke-width="6"/>
+  <g fill="#FDE047">
+    <rect x="56.5" y="23" width="7" height="10" rx="2"/>
+    <rect x="56.5" y="87" width="7" height="10" rx="2"/>
+    <rect x="23" y="56.5" width="10" height="7" rx="2"/>
+    <rect x="87" y="56.5" width="10" height="7" rx="2"/>
+    <rect x="56.5" y="23" width="7" height="10" rx="2" transform="rotate(45 60 60)"/>
+    <rect x="56.5" y="87" width="7" height="10" rx="2" transform="rotate(45 60 60)"/>
+    <rect x="23" y="56.5" width="10" height="7" rx="2" transform="rotate(45 60 60)"/>
+    <rect x="87" y="56.5" width="10" height="7" rx="2" transform="rotate(45 60 60)"/>
+  </g>
+  <!-- Community service heart -->
+  <path d="M60 74.5C60 74.5 45 65.5 45 55.2C45 50.4 48.8 46.8 53.3 46.8C56.2 46.8 58.6 48.3 60 50.5C61.4 48.3 63.8 46.8 66.7 46.8C71.2 46.8 75 50.4 75 55.2C75 65.5 60 74.5 60 74.5Z" fill="#FFFFFF"/>
+</svg>

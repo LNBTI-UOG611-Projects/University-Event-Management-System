@@ -5,6 +5,9 @@ import {
   ProposalItem,
   OfficialClubRecord,
   RoleAssignment,
+  RoleDefinition,
+  CustomRoleBaseWorkspace,
+  SystemWorkspaceRole,
   PaymentMerchant,
   QRScannerDevice,
   AuditLog,
@@ -22,6 +25,83 @@ import {
   normalizeSectionRoute,
   TRACKED_SECTION_PREFIXES,
 } from './core';
+
+export interface AssignableProfile {
+  id: string;
+  email: string;
+  full_name: string;
+  role: SystemWorkspaceRole;
+  custom_role_id: string | null;
+  student_id?: string | null;
+  staff_id?: string | null;
+  faculty?: string | null;
+  department?: string | null;
+}
+
+const ALLOWED_CUSTOM_BASE_WORKSPACES: CustomRoleBaseWorkspace[] = [
+  'student',
+  'organizer',
+  'committee',
+  'coordinator',
+  'authority',
+  'verification',
+];
+
+async function requireAdminSession(): Promise<
+  | { ok: true; actorLabel: string; actorId: string; actorEmail: string }
+  | { ok: false; error: string }
+> {
+  if (!supabase.auth?.getUser) {
+    return { ok: false, error: 'Authentication required. Please sign in as Central Admin.' };
+  }
+  const { data: authData, error: authErr } = await supabase.auth.getUser();
+  if (authErr || !authData?.user) {
+    return { ok: false, error: 'Authentication required. Please sign in as Central Admin.' };
+  }
+  const userEmail = (authData.user.email || '').trim().toLowerCase();
+  const userId = authData.user.id;
+  const { data: profile, error: profErr } = await supabase
+    .from('profiles')
+    .select('id, email, full_name, role, custom_role_id')
+    .or(`id.eq.${userId},email.eq.${userEmail}`)
+    .limit(1)
+    .maybeSingle();
+
+  if (profErr) {
+    return { ok: false, error: profErr.message || 'Access blocked: unable to verify admin session.' };
+  }
+  if (!profile) {
+    return { ok: false, error: 'Only Central Admin can perform this action.' };
+  }
+  const p = profile as {
+    id: string;
+    email: string;
+    full_name?: string;
+    role: string;
+    custom_role_id?: string | null;
+  };
+  if (p.custom_role_id) {
+    const { data: rd } = await supabase
+      .from('role_definitions')
+      .select('id, base_workspace, is_active, is_system')
+      .eq('id', p.custom_role_id)
+      .maybeSingle();
+    const def = rd as { id?: string; base_workspace?: string; is_active?: boolean; is_system?: boolean } | null;
+    if (!def || def.is_active === false || def.base_workspace === 'admin' || def.is_system === true) {
+      return { ok: false, error: 'Access blocked: assigned custom role is inactive.' };
+    }
+    return { ok: false, error: 'Only Central Admin can perform this action.' };
+  }
+  if (p.role !== 'admin') {
+    return { ok: false, error: 'Only Central Admin can perform this action.' };
+  }
+  return {
+    ok: true,
+    actorLabel: `${p.full_name || p.email} (admin)`,
+    actorId: p.id,
+    actorEmail: (p.email || userEmail).toLowerCase(),
+  };
+}
 
 export const adminService = {
   // --- NOTIFICATIONS ---
@@ -108,22 +188,31 @@ export const adminService = {
     return toMark.length;
   },
 
-  async addNotification(notif: Omit<NotificationItem, 'id'>): Promise<NotificationItem> {
-    const newNotif: NotificationItem = {
+  async addNotifications(notifs: Array<Omit<NotificationItem, 'id'>>): Promise<NotificationItem[]> {
+    if (notifs.length === 0) return [];
+    const baseTime = Date.now();
+    const newNotifs: NotificationItem[] = notifs.map((notif, idx) => ({
       ...notif,
-      id: `notif-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-    };
-    if (ensureSupabase('addNotification')) {
+      id: `notif-${baseTime}-${idx}-${Math.floor(Math.random() * 1000)}`,
+    }));
+    if (ensureSupabase('addNotifications')) {
       try {
-        const { error } = await supabase.from('notifications').insert([newNotif]);
-        recordDbResult(error, 'addNotification');
+        const { error } = await supabase.from('notifications').insert(newNotifs);
+        recordDbResult(error, 'addNotifications');
       } catch (e) {
-        recordDbResult(e, 'addNotification exception');
+        recordDbResult(e, 'addNotifications exception');
       }
     }
-    emitNotice({ ...notif, userId: notif.user_id });
+    for (const notif of notifs) {
+      emitNotice({ ...notif, userId: notif.user_id });
+    }
     emitChange('notifications');
-    return newNotif;
+    return newNotifs;
+  },
+
+  async addNotification(notif: Omit<NotificationItem, 'id'>): Promise<NotificationItem> {
+    const [created] = await adminService.addNotifications([notif]);
+    return created;
   },
 
   /**
@@ -161,32 +250,33 @@ export const adminService = {
       recordDbResult(e, 'notifyClubMembers exception');
     }
 
+    const stamp = nowStamp();
     if (userIds.size === 0) {
-      // Broadcast club-scoped notice (user_id undefined) if no profile matched club_id yet
-      await adminService.addNotification({
-        title: notice.title,
-        description: `${proposal.code} · ${notice.description}`,
-        timestamp: nowStamp(),
-        read: false,
-        type: notice.type,
-        icon: notice.icon,
-        link: notice.link,
-      });
+      await adminService.addNotifications([
+        {
+          title: notice.title,
+          description: `${proposal.code} · ${notice.description}`,
+          timestamp: stamp,
+          read: false,
+          type: notice.type,
+          icon: notice.icon,
+          link: notice.link,
+        },
+      ]);
       return;
     }
 
-    for (const uid of userIds) {
-      await adminService.addNotification({
-        title: notice.title,
-        description: `${proposal.code} · ${notice.description}`,
-        timestamp: nowStamp(),
-        read: false,
-        type: notice.type,
-        icon: notice.icon,
-        user_id: uid,
-        link: notice.link,
-      });
-    }
+    const batch: Array<Omit<NotificationItem, 'id'>> = Array.from(userIds).map((uid) => ({
+      title: notice.title,
+      description: `${proposal.code} · ${notice.description}`,
+      timestamp: stamp,
+      read: false,
+      type: notice.type,
+      icon: notice.icon,
+      user_id: uid,
+      link: notice.link,
+    }));
+    await adminService.addNotifications(batch);
   },
 
   /**
@@ -244,19 +334,20 @@ export const adminService = {
         if (deptMatched.length > 0) targets = deptMatched;
       }
 
-      const uniqueIds = new Set(targets.map((r) => r.id).filter(Boolean));
-      for (const uid of uniqueIds) {
-        await adminService.addNotification({
-          title: notice.title,
-          description: notice.description,
-          timestamp: nowStamp(),
-          read: false,
-          type: notice.type,
-          icon: notice.icon,
-          user_id: uid,
-          link: notice.link,
-        });
-      }
+      const uniqueIds = Array.from(new Set(targets.map((r) => r.id).filter(Boolean)));
+      if (uniqueIds.length === 0) return;
+      const stamp = nowStamp();
+      const batch: Array<Omit<NotificationItem, 'id'>> = uniqueIds.map((uid) => ({
+        title: notice.title,
+        description: notice.description,
+        timestamp: stamp,
+        read: false,
+        type: notice.type,
+        icon: notice.icon,
+        user_id: uid,
+        link: notice.link,
+      }));
+      await adminService.addNotifications(batch);
     } catch (e) {
       recordDbResult(e, 'notifyRoles exception');
     }
@@ -324,6 +415,239 @@ export const adminService = {
     return newRecord;
   },
 
+  async getRoleDefinitions(): Promise<RoleDefinition[]> {
+    if (!ensureSupabase('getRoleDefinitions')) return [];
+    return cachedRead('admin:role_definitions', ['admin'], async () => {
+      try {
+        const { data, error } = await supabase.from('role_definitions').select('*');
+        if (recordDbResult(error, 'getRoleDefinitions') && data) {
+          return (data as RoleDefinition[]).sort((a, b) => {
+            if (a.is_system !== b.is_system) return a.is_system ? -1 : 1;
+            return a.name.localeCompare(b.name);
+          });
+        }
+      } catch (e) {
+        recordDbResult(e, 'getRoleDefinitions exception');
+      }
+      return [];
+    });
+  },
+
+  async createRoleDefinition(input: {
+    name: string;
+    description: string;
+    base_workspace: CustomRoleBaseWorkspace;
+    is_active?: boolean;
+  }): Promise<{ role?: RoleDefinition; error?: string }> {
+    if (!ensureSupabase('createRoleDefinition')) {
+      return { error: 'Database connection is unavailable.' };
+    }
+    const admin = await requireAdminSession();
+    if (!admin.ok) return { error: admin.error };
+
+    const name = input.name.trim();
+    const description = input.description.trim();
+    if (!name) return { error: 'Role name is required.' };
+    if (!description) return { error: 'Role description is required.' };
+    if (!ALLOWED_CUSTOM_BASE_WORKSPACES.includes(input.base_workspace)) {
+      return { error: 'Custom roles cannot use admin as base workspace.' };
+    }
+
+    const now = new Date().toISOString();
+    const newDef: RoleDefinition = {
+      id: `role-def-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      name,
+      description,
+      base_workspace: input.base_workspace,
+      is_system: false,
+      is_active: input.is_active === undefined ? true : Boolean(input.is_active),
+      created_by: admin.actorId,
+      created_at: now,
+      updated_at: now,
+    };
+
+    try {
+      const { error } = await supabase.from('role_definitions').insert([newDef]);
+      if (error) {
+        recordDbResult(error, 'createRoleDefinition');
+        if (error.code === '23505') {
+          return { error: 'A role with that name already exists.' };
+        }
+        return { error: error.message || 'Could not create custom role.' };
+      }
+      recordDbResult(null, 'createRoleDefinition');
+    } catch (e) {
+      recordDbResult(e, 'createRoleDefinition exception');
+      return { error: 'Unexpected error while creating custom role.' };
+    }
+
+    await adminService.logAuditEvent(
+      `Created Custom Role "${newDef.name}" (workspace: ${newDef.base_workspace}, active: ${newDef.is_active ? 'Yes' : 'No'})`,
+      newDef.id,
+      admin.actorLabel
+    );
+    invalidateCache('admin');
+    emitChange('admin');
+    return { role: newDef };
+  },
+
+  async updateRoleDefinition(
+    id: string,
+    updates: {
+      name?: string;
+      description?: string;
+      is_active?: boolean;
+      base_workspace?: string;
+    }
+  ): Promise<{ role?: RoleDefinition; error?: string }> {
+    if (!ensureSupabase('updateRoleDefinition')) {
+      return { error: 'Database connection is unavailable.' };
+    }
+    const admin = await requireAdminSession();
+    if (!admin.ok) return { error: admin.error };
+
+    const { data: existingRaw, error: loadErr } = await supabase
+      .from('role_definitions')
+      .select('*')
+      .eq('id', id)
+      .maybeSingle();
+
+    if (loadErr || !existingRaw) {
+      return { error: loadErr?.message || 'Role definition not found.' };
+    }
+    const existing = existingRaw as RoleDefinition;
+    if (existing.is_system) {
+      return { error: 'System roles are locked and cannot be modified.' };
+    }
+    if ('base_workspace' in updates && updates.base_workspace !== existing.base_workspace) {
+      return { error: 'Base workspace cannot be changed after a role is created.' };
+    }
+
+    const patch: Partial<RoleDefinition> = { updated_at: new Date().toISOString() };
+    if (updates.name !== undefined) {
+      const trimmed = updates.name.trim();
+      if (!trimmed) return { error: 'Role name is required.' };
+      patch.name = trimmed;
+    }
+    if (updates.description !== undefined) {
+      const trimmed = updates.description.trim();
+      if (!trimmed) return { error: 'Role description is required.' };
+      patch.description = trimmed;
+    }
+    if (updates.is_active !== undefined) {
+      patch.is_active = Boolean(updates.is_active);
+    }
+
+    try {
+      const { error } = await supabase.from('role_definitions').update(patch).eq('id', id);
+      if (error) {
+        recordDbResult(error, 'updateRoleDefinition');
+        if (error.code === '23505') {
+          return { error: 'Another role already uses that name.' };
+        }
+        return { error: error.message || 'Could not update custom role.' };
+      }
+      recordDbResult(null, 'updateRoleDefinition');
+    } catch (e) {
+      recordDbResult(e, 'updateRoleDefinition exception');
+      return { error: 'Unexpected error while updating custom role.' };
+    }
+
+    const updated: RoleDefinition = { ...existing, ...patch };
+    const statusChanged = existing.is_active !== updated.is_active;
+    const actionLabel = statusChanged
+      ? updated.is_active
+        ? `Activated Custom Role "${updated.name}"`
+        : `Deactivated Custom Role "${updated.name}"`
+      : `Updated Custom Role "${updated.name}"`;
+    await adminService.logAuditEvent(actionLabel, updated.id, admin.actorLabel);
+    invalidateCache('admin');
+    if (statusChanged) {
+      emitChange('admin', 'roles');
+    } else {
+      emitChange('admin');
+    }
+    return { role: updated };
+  },
+
+  async deleteRoleDefinition(id: string): Promise<{ ok: boolean; error?: string }> {
+    if (!ensureSupabase('deleteRoleDefinition')) {
+      return { ok: false, error: 'Database connection is unavailable.' };
+    }
+    const admin = await requireAdminSession();
+    if (!admin.ok) return { ok: false, error: admin.error };
+
+    const { data: existingRaw, error: loadErr } = await supabase
+      .from('role_definitions')
+      .select('*')
+      .eq('id', id)
+      .maybeSingle();
+
+    if (loadErr || !existingRaw) {
+      return { ok: false, error: loadErr?.message || 'Role definition not found.' };
+    }
+    const existing = existingRaw as RoleDefinition;
+    if (existing.is_system) {
+      return { ok: false, error: 'System roles are locked and cannot be deleted.' };
+    }
+
+    const { data: profs } = await supabase
+      .from('profiles')
+      .select('id')
+      .eq('custom_role_id', id);
+    if (Array.isArray(profs) && profs.length > 0) {
+      return { ok: false, error: 'Cannot delete a custom role assigned to existing users.' };
+    }
+
+    const { data: assigns } = await supabase
+      .from('role_assignments')
+      .select('id')
+      .eq('role_definition_id', id);
+    if (Array.isArray(assigns) && assigns.length > 0) {
+      return { ok: false, error: 'Cannot delete a custom role referenced by role assignments.' };
+    }
+
+    try {
+      const { error } = await supabase.from('role_definitions').delete().eq('id', id);
+      if (error) {
+        recordDbResult(error, 'deleteRoleDefinition');
+        return { ok: false, error: error.message || 'Could not delete custom role.' };
+      }
+      recordDbResult(null, 'deleteRoleDefinition');
+    } catch (e) {
+      recordDbResult(e, 'deleteRoleDefinition exception');
+      return { ok: false, error: 'Unexpected error while deleting custom role.' };
+    }
+
+    await adminService.logAuditEvent(`Deleted Custom Role "${existing.name}"`, existing.id, admin.actorLabel);
+    invalidateCache('admin');
+    emitChange('admin');
+    return { ok: true };
+  },
+
+  async getAssignableProfiles(): Promise<AssignableProfile[]> {
+    if (!ensureSupabase('getAssignableProfiles')) return [];
+    const admin = await requireAdminSession();
+    if (!admin.ok) return [];
+    return cachedRead('admin:assignable_profiles', ['admin'], async () => {
+      try {
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('id, email, full_name, role, custom_role_id, student_id, staff_id, faculty, department')
+          .order('full_name', { ascending: true });
+        if (recordDbResult(error, 'getAssignableProfiles') && data) {
+          return (data as AssignableProfile[]).map((p) => ({
+            ...p,
+            custom_role_id: p.custom_role_id ?? null,
+          }));
+        }
+      } catch (e) {
+        recordDbResult(e, 'getAssignableProfiles exception');
+      }
+      return [];
+    });
+  },
+
   async getRoleAssignments(): Promise<RoleAssignment[]> {
     if (!ensureSupabase('getRoleAssignments')) return [];
     return cachedRead('admin:roles', ['admin'], async () => {
@@ -339,47 +663,275 @@ export const adminService = {
     });
   },
 
-  async revokeRole(id: string): Promise<boolean> {
-    if (!ensureSupabase('revokeRole')) return false;
+  async revokeRole(id: string): Promise<{ ok: boolean; error?: string }> {
+    if (!ensureSupabase('revokeRole')) {
+      return { ok: false, error: 'Database connection is unavailable.' };
+    }
+    const admin = await requireAdminSession();
+    if (!admin.ok) return { ok: false, error: admin.error };
+
+    const { data: existingRaw } = await supabase
+      .from('role_assignments')
+      .select('*')
+      .eq('id', id)
+      .maybeSingle();
+    const existing = existingRaw as RoleAssignment | null;
+    if (!existing) {
+      return { ok: false, error: 'Role assignment not found.' };
+    }
+    if (existing.user_id && existing.user_id === admin.actorId) {
+      return { ok: false, error: 'You cannot revoke your own Central Admin assignment.' };
+    }
+
     try {
       const { error } = await supabase.from('role_assignments').delete().eq('id', id);
-      const ok = recordDbResult(error, 'revokeRole');
-      if (ok) emitChange('admin');
-      return ok;
+      if (error) {
+        recordDbResult(error, 'revokeRole');
+        return { ok: false, error: error.message || 'Could not revoke role assignment.' };
+      }
+      if (existing.user_id) {
+        const { error: profErr } = await supabase
+          .from('profiles')
+          .update({ role: 'student', custom_role_id: null })
+          .eq('id', existing.user_id);
+        recordDbResult(profErr, 'revokeRole reset profile');
+      }
+      recordDbResult(null, 'revokeRole');
     } catch (e) {
       recordDbResult(e, 'revokeRole exception');
-      return false;
+      return { ok: false, error: 'Unexpected error while revoking role assignment.' };
     }
+
+    await adminService.logAuditEvent(
+      `Revoked Role "${existing.role}" from ${existing.name}`,
+      existing.email || existing.identifier || id,
+      admin.actorLabel
+    );
+    invalidateCache('admin');
+    if (existing.user_id) {
+      emitChange('admin', 'roles');
+    } else {
+      emitChange('admin');
+    }
+    return { ok: true };
   },
 
-  async assignRole(assignment: Omit<RoleAssignment, 'id'>): Promise<RoleAssignment> {
+  async assignRole(input: {
+    user_id: string;
+    role_definition_id: string;
+    scope: string;
+  }): Promise<{ assignment?: RoleAssignment; error?: string }> {
+    if (!ensureSupabase('assignRole')) {
+      return { error: 'Database connection is unavailable.' };
+    }
+    const admin = await requireAdminSession();
+    if (!admin.ok) return { error: admin.error };
+
+    const userId = input.user_id.trim();
+    const roleDefId = input.role_definition_id.trim();
+    const scope = input.scope.trim();
+    if (!userId) return { error: 'Select an existing user from profiles.' };
+    if (!roleDefId) return { error: 'Select a role definition.' };
+    if (!scope) return { error: 'Governance scope is required.' };
+
+    const { data: profileRaw, error: profLoadErr } = await supabase
+      .from('profiles')
+      .select('id, email, full_name, role, custom_role_id, student_id, staff_id')
+      .eq('id', userId)
+      .maybeSingle();
+    if (profLoadErr || !profileRaw) {
+      return { error: profLoadErr?.message || 'Selected user profile was not found.' };
+    }
+    const profile = profileRaw as AssignableProfile;
+
+    const { data: defRaw, error: defLoadErr } = await supabase
+      .from('role_definitions')
+      .select('*')
+      .eq('id', roleDefId)
+      .maybeSingle();
+    if (defLoadErr || !defRaw) {
+      return { error: defLoadErr?.message || 'Selected role definition was not found.' };
+    }
+    const def = defRaw as RoleDefinition;
+    if (!def.is_active) {
+      return { error: 'Cannot assign an inactive custom role.' };
+    }
+    if (!def.is_system && def.base_workspace === 'admin') {
+      return { error: 'Custom roles cannot grant the admin workspace.' };
+    }
+
+    const nextRole = def.base_workspace;
+    const nextCustomRoleId = def.is_system ? null : def.id;
+    const prevRole = profile.role;
+    const prevCustomRoleId = profile.custom_role_id ?? null;
+
+    const { error: profUpdErr } = await supabase
+      .from('profiles')
+      .update({ role: nextRole, custom_role_id: nextCustomRoleId })
+      .eq('id', profile.id);
+    if (profUpdErr) {
+      recordDbResult(profUpdErr, 'assignRole profile update');
+      return { error: profUpdErr.message || 'Could not update user profile role.' };
+    }
+
     const newRole: RoleAssignment = {
-      ...assignment,
-      id: `role-${Date.now()}`,
+      id: `role-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      user_id: profile.id,
+      name: profile.full_name,
+      identifier: profile.staff_id || profile.student_id || profile.email,
+      email: profile.email,
+      role_definition_id: def.id,
+      role: def.name,
+      scope,
+      status:
+        def.base_workspace === 'organizer' || def.base_workspace === 'committee'
+          ? 'Officer Permission'
+          : 'Active',
     };
-    if (ensureSupabase('assignRole')) {
-      try {
-        const { error } = await supabase.from('role_assignments').insert([newRole]);
+
+    try {
+      const { error } = await supabase.from('role_assignments').insert([newRole]);
+      if (error) {
+        await supabase
+          .from('profiles')
+          .update({ role: prevRole, custom_role_id: prevCustomRoleId })
+          .eq('id', profile.id);
         recordDbResult(error, 'assignRole');
-      } catch (e) {
-        recordDbResult(e, 'assignRole exception');
+        return { error: error.message || 'Could not create role assignment.' };
       }
+      recordDbResult(null, 'assignRole');
+    } catch (e) {
+      await supabase
+        .from('profiles')
+        .update({ role: prevRole, custom_role_id: prevCustomRoleId })
+        .eq('id', profile.id);
+      recordDbResult(e, 'assignRole exception');
+      return { error: 'Unexpected error while creating role assignment.' };
     }
-    emitChange('admin');
-    return newRole;
+
+    await adminService.logAuditEvent(
+      `Assigned Role "${def.name}" (${def.base_workspace}) to ${profile.full_name} · Scope: ${scope}`,
+      profile.email,
+      admin.actorLabel
+    );
+    invalidateCache('admin');
+    emitChange('admin', 'roles');
+    return { assignment: newRole };
   },
 
-  async updateRoleAssignment(id: string, updates: Partial<RoleAssignment>): Promise<boolean> {
-    if (!ensureSupabase('updateRoleAssignment')) return false;
-    try {
-      const { error } = await supabase.from('role_assignments').update(updates).eq('id', id);
-      const ok = recordDbResult(error, 'updateRoleAssignment');
-      if (ok) emitChange('admin');
-      return ok;
-    } catch (e) {
-      recordDbResult(e, 'updateRoleAssignment exception');
-      return false;
+  async updateRoleAssignment(
+    id: string,
+    updates: {
+      role_definition_id?: string;
+      scope?: string;
+      status?: RoleAssignment['status'];
     }
+  ): Promise<{ ok: boolean; error?: string }> {
+    if (!ensureSupabase('updateRoleAssignment')) {
+      return { ok: false, error: 'Database connection is unavailable.' };
+    }
+    const admin = await requireAdminSession();
+    if (!admin.ok) return { ok: false, error: admin.error };
+
+    const { data: existingRaw, error: loadErr } = await supabase
+      .from('role_assignments')
+      .select('*')
+      .eq('id', id)
+      .maybeSingle();
+    if (loadErr || !existingRaw) {
+      return { ok: false, error: loadErr?.message || 'Role assignment not found.' };
+    }
+    const existing = existingRaw as RoleAssignment;
+
+    const patch: Partial<RoleAssignment> = {};
+    if (updates.scope !== undefined) {
+      const trimmed = updates.scope.trim();
+      if (!trimmed) return { ok: false, error: 'Governance scope is required.' };
+      patch.scope = trimmed;
+    }
+    if (updates.status !== undefined) {
+      patch.status = updates.status;
+    }
+
+    let prevProfileState: { id: string; role: string; custom_role_id: string | null } | null = null;
+    if (updates.role_definition_id && updates.role_definition_id !== existing.role_definition_id) {
+      const { data: defRaw, error: defErr } = await supabase
+        .from('role_definitions')
+        .select('*')
+        .eq('id', updates.role_definition_id)
+        .maybeSingle();
+      if (defErr || !defRaw) {
+        return { ok: false, error: defErr?.message || 'Selected role definition was not found.' };
+      }
+      const def = defRaw as RoleDefinition;
+      if (!def.is_active) {
+        return { ok: false, error: 'Cannot assign an inactive custom role.' };
+      }
+      if (!def.is_system && def.base_workspace === 'admin') {
+        return { ok: false, error: 'Custom roles cannot grant the admin workspace.' };
+      }
+      if (existing.user_id) {
+        const { data: profRaw } = await supabase
+          .from('profiles')
+          .select('id, role, custom_role_id')
+          .eq('id', existing.user_id)
+          .maybeSingle();
+        if (profRaw) {
+          const p = profRaw as { id: string; role: string; custom_role_id?: string | null };
+          prevProfileState = { id: p.id, role: p.role, custom_role_id: p.custom_role_id ?? null };
+        }
+        const { error: profErr } = await supabase
+          .from('profiles')
+          .update({
+            role: def.base_workspace,
+            custom_role_id: def.is_system ? null : def.id,
+          })
+          .eq('id', existing.user_id);
+        if (profErr) {
+          recordDbResult(profErr, 'updateRoleAssignment profile update');
+          return { ok: false, error: profErr.message || 'Could not update assigned user profile.' };
+        }
+      }
+      patch.role_definition_id = def.id;
+      patch.role = def.name;
+    }
+
+    try {
+      const { error } = await supabase.from('role_assignments').update(patch).eq('id', id);
+      if (error) {
+        if (prevProfileState) {
+          await supabase
+            .from('profiles')
+            .update({ role: prevProfileState.role, custom_role_id: prevProfileState.custom_role_id })
+            .eq('id', prevProfileState.id);
+        }
+        recordDbResult(error, 'updateRoleAssignment');
+        return { ok: false, error: error.message || 'Could not update role assignment.' };
+      }
+      recordDbResult(null, 'updateRoleAssignment');
+    } catch (e) {
+      if (prevProfileState) {
+        await supabase
+          .from('profiles')
+          .update({ role: prevProfileState.role, custom_role_id: prevProfileState.custom_role_id })
+          .eq('id', prevProfileState.id);
+      }
+      recordDbResult(e, 'updateRoleAssignment exception');
+      return { ok: false, error: 'Unexpected error while updating role assignment.' };
+    }
+
+    await adminService.logAuditEvent(
+      `Updated Role Assignment for ${existing.name} (${patch.role || existing.role} · Scope: ${patch.scope || existing.scope})`,
+      existing.email || existing.identifier || id,
+      admin.actorLabel
+    );
+    invalidateCache('admin');
+    if (prevProfileState !== null) {
+      emitChange('admin', 'roles');
+    } else {
+      emitChange('admin');
+    }
+    return { ok: true };
   },
 
   async getPaymentMerchants(): Promise<PaymentMerchant[]> {
