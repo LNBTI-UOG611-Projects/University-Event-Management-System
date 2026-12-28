@@ -33,8 +33,7 @@ export const ProposalReviewRouting: React.FC = () => {
   useEffect(() => {
     const fetchProposal = async () => {
       try {
-        const targetId = id || 'prop-1094';
-        const data = await dataService.getProposalById(targetId);
+        const data = id ? await dataService.getProposalById(id) : null;
         if (data) {
           // C1 — coordinator may only review assigned clubs' proposals.
           const official = await dataService.getOfficialClubs();
@@ -52,9 +51,8 @@ export const ProposalReviewRouting: React.FC = () => {
             setProposal(data);
           }
         } else {
-          // Fallback to first pending proposal
-          const all = await dataService.getProposals();
-          setProposal(all[0]);
+          // Never substitute another proposal: a decision could land on the wrong record.
+          setProposal(null);
         }
       } catch (err) {
         console.warn('Error loading proposal for review:', err);
@@ -153,6 +151,19 @@ export const ProposalReviewRouting: React.FC = () => {
       <CoordinatorLayout>
         <div className="p-xl text-center font-body text-body-md text-light-on-surface-variant">
           Loading proposal details...
+        </div>
+      </CoordinatorLayout>
+    );
+  }
+
+  if (!proposal) {
+    return (
+      <CoordinatorLayout>
+        <div className="p-xl flex flex-col items-center gap-md text-center font-body text-body-md text-light-on-surface-variant">
+          <p>Proposal not found. It may have been removed, or the link is incorrect.</p>
+          <Link to="/coordinator/proposals" className="text-light-primary hover:underline">
+            Back to Review Queue
+          </Link>
         </div>
       </CoordinatorLayout>
     );
