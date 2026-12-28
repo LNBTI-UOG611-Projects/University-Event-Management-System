@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <linearGradient id="ieeeGrad" x1="14" y1="14" x2="106" y2="106" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0284C7"/>
+      <stop offset="55%" stop-color="#1D4ED8"/>
+      <stop offset="100%" stop-color="#1E3A8A"/>
+    </linearGradient>
+    <linearGradient id="cyanSpark" x1="30" y1="30" x2="90" y2="90" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#67E8F9"/>
+      <stop offset="100%" stop-color="#FFFFFF"/>
+    </linearGradient>
+  </defs>
+  <!-- Rounded diamond emblem -->
+  <rect x="22" y="22" width="76" height="76" rx="18" transform="rotate(45 60 60)" fill="url(#ieeeGrad)"/>
+  <rect x="27" y="27" width="66" height="66" rx="14" transform="rotate(45 60 60)" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="2"/>
+  <!-- Precision circuit & pulse bolt -->
+  <circle cx="60" cy="60" r="22" stroke="url(#cyanSpark)" stroke-width="3.5" stroke-opacity="0.9"/>
+  <path d="M60 28V38M60 82V92M28 60H38M82 60H92" stroke="#67E8F9" stroke-width="3.5" stroke-linecap="round"/>
+  <circle cx="60" cy="26" r="3.5" fill="#FFFFFF"/>
+  <circle cx="60" cy="94" r="3.5" fill="#FFFFFF"/>
+  <circle cx="26" cy="60" r="3.5" fill="#FFFFFF"/>
+  <circle cx="94" cy="60" r="3.5" fill="#FFFFFF"/>
+  <!-- High-voltage / signal bolt -->
+  <path d="M63 43L49 62H59L57 77L71 58H61L63 43Z" fill="#FFFFFF"/>
+</svg>

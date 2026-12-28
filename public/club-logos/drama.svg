@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <linearGradient id="dramaGrad" x1="14" y1="14" x2="106" y2="106" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#9333EA"/>
+      <stop offset="55%" stop-color="#6B21A8"/>
+      <stop offset="100%" stop-color="#3B0764"/>
+    </linearGradient>
+    <linearGradient id="stageGold" x1="32" y1="30" x2="88" y2="88" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE68A"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+  </defs>
+  <!-- Stage medallion -->
+  <circle cx="60" cy="60" r="50" fill="url(#dramaGrad)"/>
+  <circle cx="60" cy="60" r="44" stroke="#FDE68A" stroke-opacity="0.35" stroke-width="2"/>
+  <!-- Left mask (Comedy - light) -->
+  <path d="M31 41C31 37.5 34 35 37.5 35H58.5C62 35 65 37.5 65 41V57C65 68.5 57.5 77 48 77C38.5 77 31 68.5 31 57V41Z" fill="#FFFFFF"/>
+  <path d="M39 51C40.5 49 43 49 44.5 51" stroke="#6B21A8" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M51.5 51C53 49 55.5 49 57 51" stroke="#6B21A8" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M41 61C43.5 65 52.5 65 55 61" stroke="#6B21A8" stroke-width="2.8" stroke-linecap="round"/>
+  <!-- Right mask (Tragedy - gold accent) -->
+  <path d="M55 48C55 44.5 58 42 61.5 42H82.5C86 42 89 44.5 89 48V64C89 75.5 81.5 84 72 84C62.5 84 55 75.5 55 64V48Z" fill="url(#stageGold)"/>
+  <path d="M63 57.5L68 59.5" stroke="#581C87" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M81 57.5L76 59.5" stroke="#581C87" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M65.5 71C68 67.5 76 67.5 78.5 71" stroke="#581C87" stroke-width="2.8" stroke-linecap="round"/>
+</svg>

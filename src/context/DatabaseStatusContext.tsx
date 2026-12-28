@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
-import { supabase, isSupabaseConfigured } from '../supabaseClient';
+import { supabase, isSupabaseConfigured, isLocalPreviewMode } from '../supabaseClient';
 
 export type DatabaseStatusMode = 'checking' | 'live' | 'offline';
 
@@ -98,7 +98,7 @@ export const DatabaseStatusProvider: React.FC<{ children: React.ReactNode }> = (
     }
     const start = performance.now();
 
-    if (!isSupabaseConfigured) {
+    if (!isSupabaseConfigured && !isLocalPreviewMode) {
       updateStatus('offline');
       setLatencyMs(null);
       setLastChecked(new Date());
@@ -106,6 +106,28 @@ export const DatabaseStatusProvider: React.FC<{ children: React.ReactNode }> = (
       setTableResults(
         MONITORED_TABLES.map((t) => ({ tableName: t, status: 'error', message: 'Missing API keys' }))
       );
+      checkingRef.current = false;
+      return;
+    }
+
+    if (isLocalPreviewMode) {
+      const checks = await Promise.all(
+        MONITORED_TABLES.map((table) =>
+          supabase.from(table).select('id', { count: 'exact', head: true })
+        )
+      );
+      setLatencyMs(Math.max(1, Math.round(performance.now() - start)));
+      setLastChecked(new Date());
+      setReason('Local preview store active (configure VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY for live Supabase).');
+      setTableResults(
+        MONITORED_TABLES.map((tableName, idx) => ({
+          tableName,
+          status: 'ok',
+          count: checks[idx]?.count ?? 0,
+          message: 'Local preview',
+        }))
+      );
+      updateStatus('live');
       checkingRef.current = false;
       return;
     }

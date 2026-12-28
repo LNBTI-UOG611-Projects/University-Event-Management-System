@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useSidebarCollapse } from './ResponsiveShell';
 import { useAuth, UserRole, getRoleHomeRoute } from '../context/AuthContext';
@@ -11,6 +11,34 @@ export interface SidebarNavItem {
   icon: string;
   exact?: boolean;
   badge?: number;
+}
+
+const SEEN_BADGES_STORAGE_KEY = 'campuspulse_seen_nav_badges_v1';
+
+function loadSeenBadges(): Record<string, number> {
+  try {
+    const raw = sessionStorage.getItem(SEEN_BADGES_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveSeenBadges(map: Record<string, number>): void {
+  try {
+    sessionStorage.setItem(SEEN_BADGES_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // ignore storage restrictions
+  }
+}
+
+function isNavItemActivePath(pathname: string, item: SidebarNavItem): boolean {
+  const cleanPath = pathname.replace(/\/+$/, '') || '/';
+  const cleanTo = item.to.replace(/\/+$/, '') || '/';
+  if (item.exact) return cleanPath === cleanTo;
+  return cleanPath === cleanTo || cleanPath.startsWith(`${cleanTo}/`);
 }
 
 const WORKSPACE_ROLE_LABELS: Record<UserRole, string> = {
@@ -48,6 +76,46 @@ export const WorkspaceSidebarShell: React.FC<WorkspaceSidebarShellProps> = ({
   const { isDark, toggleTheme } = useTheme();
   const { collapsed, toggleCollapsed, isMobileDrawer } = useSidebarCollapse();
   const isCollapsed = collapsed && !isMobileDrawer;
+  const [seenBadges, setSeenBadges] = useState<Record<string, number>>(() => loadSeenBadges());
+
+  const badgeStorageKey = (itemTo: string) => `${user?.id || 'anon'}:${role}:${itemTo}`;
+
+  // Dismiss menu badges once the user visits/reviews that section, and clamp down
+  // when counts fall so newly arriving items later re-trigger the badge cleanly.
+  useEffect(() => {
+    if (!user?.id) return;
+    setSeenBadges((prev) => {
+      let changed = false;
+      const next = { ...prev };
+
+      for (const item of navItems) {
+        // Ignore items without a loaded numeric badge so remounting before async fetch completes never clamps seen state
+        if (typeof item.badge !== 'number') continue;
+        const count = item.badge > 0 ? item.badge : 0;
+        const key = `${user.id}:${role}:${item.to}`;
+        const currentSeen = next[key];
+
+        if (isNavItemActivePath(location.pathname, item)) {
+          if (count > 0 && (currentSeen === undefined || count > currentSeen)) {
+            next[key] = count;
+            changed = true;
+          } else if (count === 0 && currentSeen !== undefined && currentSeen > 0) {
+            next[key] = 0;
+            changed = true;
+          }
+        } else if (currentSeen !== undefined && count < currentSeen) {
+          next[key] = count;
+          changed = true;
+        }
+      }
+
+      if (changed) {
+        saveSeenBadges(next);
+        return next;
+      }
+      return prev;
+    });
+  }, [location.pathname, navItems, user?.id, role]);
 
   const isStaffWorkspace =
     location.pathname.startsWith('/authority') ||
@@ -147,63 +215,71 @@ export const WorkspaceSidebarShell: React.FC<WorkspaceSidebarShellProps> = ({
           aria-label={navAriaLabel}
           className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-3 flex flex-col gap-1"
         >
-          {navItems.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.exact}
-              title={isCollapsed ? item.label : undefined}
-              aria-label={item.label}
-              className={({ isActive }) =>
-                `relative flex items-center h-11 rounded-lg transition-colors duration-state-change no-underline overflow-hidden shrink-0 ${
-                  isActive
-                    ? 'bg-light-primary text-light-on-primary font-semibold shadow-sm'
-                    : 'text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface'
-                }`
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  {/* Fixed 48px icon slot — identical X and Y position in collapsed & expanded states */}
-                  <span className="relative w-12 h-11 inline-flex items-center justify-center shrink-0">
-                    <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                      {item.icon}
-                    </span>
-                    {isCollapsed && item.badge !== undefined && item.badge > 0 && (
-                      <span
-                        role="status"
-                        aria-label={`${item.badge} pending in ${item.label}`}
-                        className="absolute top-1.5 right-1.5 inline-flex items-center justify-center min-w-[16px] h-[16px] px-1 rounded-full bg-light-secondary text-light-on-secondary text-[10px] font-mono font-bold tabular-nums ring-2 ring-light-surface-container-lowest"
-                      >
-                        {item.badge > 9 ? '9+' : item.badge}
-                      </span>
-                    )}
-                  </span>
+          {navItems.map((item) => {
+            const rawBadge = typeof item.badge === 'number' && item.badge > 0 ? item.badge : 0;
+            const seenCount = seenBadges[badgeStorageKey(item.to)] ?? 0;
+            const visibleBadge = isNavItemActivePath(location.pathname, item)
+              ? 0
+              : Math.max(0, rawBadge - seenCount);
 
-                  {/* Label + Badge fade smoothly without shifting the icon */}
-                  <span
-                    className={`flex items-center justify-between gap-sm flex-1 min-w-0 pr-3 transition-opacity duration-200 whitespace-nowrap ${
-                      isCollapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
-                    }`}
-                  >
-                    <span className="font-label text-label-lg truncate">{item.label}</span>
-                    {item.badge !== undefined && item.badge > 0 && (
-                      <span
-                        role="status"
-                        className={`inline-flex items-center justify-center min-w-[20px] h-[20px] px-xs rounded-full font-label text-label-sm tabular-nums shrink-0 ${
-                          isActive
-                            ? 'bg-light-secondary text-light-on-secondary'
-                            : 'bg-light-secondary-container text-light-on-secondary-container'
-                        }`}
-                      >
-                        {item.badge}
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.exact}
+                title={isCollapsed ? item.label : undefined}
+                aria-label={item.label}
+                className={({ isActive }) =>
+                  `relative flex items-center h-11 rounded-lg transition-colors duration-state-change no-underline overflow-hidden shrink-0 ${
+                    isActive
+                      ? 'bg-light-primary text-light-on-primary font-semibold shadow-sm'
+                      : 'text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface'
+                  }`
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    {/* Fixed 48px icon slot — identical X and Y position in collapsed & expanded states */}
+                    <span className="relative w-12 h-11 inline-flex items-center justify-center shrink-0">
+                      <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                        {item.icon}
                       </span>
-                    )}
-                  </span>
-                </>
-              )}
-            </NavLink>
-          ))}
+                      {isCollapsed && visibleBadge > 0 && (
+                        <span
+                          role="status"
+                          aria-label={`${visibleBadge} pending in ${item.label}`}
+                          className="absolute top-1.5 right-1.5 inline-flex items-center justify-center min-w-[16px] h-[16px] px-1 rounded-full bg-light-secondary text-light-on-secondary text-[10px] font-mono font-bold tabular-nums ring-2 ring-light-surface-container-lowest"
+                        >
+                          {visibleBadge > 9 ? '9+' : visibleBadge}
+                        </span>
+                      )}
+                    </span>
+
+                    {/* Label + Badge fade smoothly without shifting the icon */}
+                    <span
+                      className={`flex items-center justify-between gap-sm flex-1 min-w-0 pr-3 transition-opacity duration-200 whitespace-nowrap ${
+                        isCollapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
+                      }`}
+                    >
+                      <span className="font-label text-label-lg truncate">{item.label}</span>
+                      {visibleBadge > 0 && (
+                        <span
+                          role="status"
+                          className={`inline-flex items-center justify-center min-w-[20px] h-[20px] px-xs rounded-full font-label text-label-sm tabular-nums shrink-0 ${
+                            isActive
+                              ? 'bg-light-secondary text-light-on-secondary'
+                              : 'bg-light-secondary-container text-light-on-secondary-container'
+                          }`}
+                        >
+                          {visibleBadge}
+                        </span>
+                      )}
+                    </span>
+                  </>
+                )}
+              </NavLink>
+            );
+          })}
         </nav>
       </div>
 

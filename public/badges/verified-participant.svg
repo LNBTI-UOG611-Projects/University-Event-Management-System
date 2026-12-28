@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 140" fill="none">
+  <defs>
+    <linearGradient id="platRim" x1="20" y1="12" x2="120" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="35%" stop-color="#CBD5E1"/>
+      <stop offset="72%" stop-color="#64748B"/>
+      <stop offset="100%" stop-color="#F1F5F9"/>
+    </linearGradient>
+    <linearGradient id="lnbtiCrimson" x1="26" y1="18" x2="114" y2="122" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E6292D"/>
+      <stop offset="55%" stop-color="#B91C1C"/>
+      <stop offset="100%" stop-color="#7F1D1D"/>
+    </linearGradient>
+    <linearGradient id="checkGold" x1="50" y1="48" x2="92" y2="90" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FEFCE8"/>
+      <stop offset="100%" stop-color="#FDE047"/>
+    </linearGradient>
+  </defs>
+  <!-- Institutional shield base with platinum bezel -->
+  <path d="M70 10L118 27V68C118 98 97 120 70 130C43 120 22 98 22 68V27L70 10Z" fill="url(#platRim)"/>
+  <path d="M70 16L112 31V67.5C112 94 93.5 114 70 123.5C46.5 114 28 94 28 67.5V31L70 16Z" fill="url(#lnbtiCrimson)"/>
+  <path d="M70 22L106 35V67C106 90 90 107.5 70 116.5C50 107.5 34 90 34 67V35L70 22Z" stroke="#FFFFFF" stroke-opacity="0.3" stroke-width="1.5"/>
+  <!-- Upper glass sheen -->
+  <path d="M70 16L112 31V58C98 64 84 67 70 67C56 67 42 64 28 58V31L70 16Z" fill="#FFFFFF" fill-opacity="0.14"/>
+  <!-- Embossed verified seal circle & crisp check -->
+  <circle cx="70" cy="67" r="24" fill="#450A0A" fill-opacity="0.35" stroke="#FEF08A" stroke-opacity="0.85" stroke-width="2.2"/>
+  <path d="M58 67.5L66 75.5L83 58.5" stroke="url(#checkGold)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Subtle crest stars -->
+  <circle cx="56" cy="36" r="2" fill="#FEF08A" fill-opacity="0.85"/>
+  <circle cx="70" cy="32" r="2.6" fill="#FEF08A"/>
+  <circle cx="84" cy="36" r="2" fill="#FEF08A" fill-opacity="0.85"/>
+</svg>

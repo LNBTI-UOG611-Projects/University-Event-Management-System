@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 140" fill="none">
+  <defs>
+    <linearGradient id="antiqueGold" x1="18" y1="14" x2="122" y2="126" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FEFCE8"/>
+      <stop offset="32%" stop-color="#F59E0B"/>
+      <stop offset="70%" stop-color="#92400E"/>
+      <stop offset="100%" stop-color="#FDE68A"/>
+    </linearGradient>
+    <radialGradient id="royalPurple" cx="46%" cy="36%" r="60%">
+      <stop offset="0%" stop-color="#7E22CE"/>
+      <stop offset="56%" stop-color="#581C87"/>
+      <stop offset="100%" stop-color="#2E1065"/>
+    </radialGradient>
+    <linearGradient id="pageLeft" x1="47" y1="64" x2="70" y2="88" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFBEB"/>
+      <stop offset="100%" stop-color="#E2E8F0"/>
+    </linearGradient>
+    <linearGradient id="pageRight" x1="70" y1="64" x2="93" y2="88" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#CBD5E1"/>
+    </linearGradient>
+  </defs>
+  <!-- Royal medallion chamfered rim -->
+  <circle cx="70" cy="70" r="56" fill="url(#antiqueGold)"/>
+  <circle cx="70" cy="70" r="51" fill="#4C1D95"/>
+  <circle cx="70" cy="70" r="49" fill="url(#royalPurple)"/>
+  <circle cx="70" cy="70" r="43.5" stroke="#FDE68A" stroke-opacity="0.45" stroke-width="1.2" stroke-dasharray="2.5 2.5"/>
+  <!-- Upper enamel sheen -->
+  <path d="M23 59C29 36 47 21 70 21C93 21 111 36 117 59C102 67 86 71 70 71C54 71 38 67 23 59Z" fill="#FFFFFF" fill-opacity="0.14"/>
+  <!-- Sculpted antique gold laurel wreath (left) -->
+  <path d="M39 58C35 76 43 95 60 104" stroke="#FDE68A" stroke-width="1.8" stroke-linecap="round"/>
+  <ellipse cx="37" cy="65" rx="2.4" ry="5.2" transform="rotate(-18 37 65)" fill="#FDE68A"/>
+  <ellipse cx="37.5" cy="77" rx="2.4" ry="5.2" transform="rotate(-44 37.5 77)" fill="#FDE68A"/>
+  <ellipse cx="42.5" cy="89" rx="2.4" ry="5.2" transform="rotate(-66 42.5 89)" fill="#FDE68A"/>
+  <ellipse cx="52.5" cy="99" rx="2.3" ry="5" transform="rotate(-82 52.5 99)" fill="#FDE68A"/>
+  <!-- Sculpted antique gold laurel wreath (right) -->
+  <path d="M101 58C105 76 97 95 80 104" stroke="#FDE68A" stroke-width="1.8" stroke-linecap="round"/>
+  <ellipse cx="103" cy="65" rx="2.4" ry="5.2" transform="rotate(18 103 65)" fill="#FDE68A"/>
+  <ellipse cx="102.5" cy="77" rx="2.4" ry="5.2" transform="rotate(44 102.5 77)" fill="#FDE68A"/>
+  <ellipse cx="97.5" cy="89" rx="2.4" ry="5.2" transform="rotate(66 97.5 89)" fill="#FDE68A"/>
+  <ellipse cx="87.5" cy="99" rx="2.3" ry="5" transform="rotate(82 87.5 99)" fill="#FDE68A"/>
+  <path d="M70 102.5L73.5 106L70 109.5L66.5 106L70 102.5Z" fill="#FEF08A"/>
+  <!-- Crowning star -->
+  <path d="M70 34L73.4 42.2L82.2 43L75.5 48.8L77.5 57.5L70 52.8L62.5 57.5L64.5 48.8L57.8 43L66.6 42.2L70 34Z" fill="#2E1065" fill-opacity="0.45" transform="translate(0 1.8)"/>
+  <path d="M70 34L73.4 42.2L82.2 43L75.5 48.8L77.5 57.5L70 52.8L62.5 57.5L64.5 48.8L57.8 43L66.6 42.2L70 34Z" fill="#FEF08A"/>
+  <!-- Golden book cover & shaded ivory open pages -->
+  <path d="M46 69.5C54 66.5 62.5 67.5 70 72.5C77.5 67.5 86 66.5 94 69.5V89.5C86 86.5 77.5 87.5 70 92.5C62.5 87.5 54 86.5 46 89.5V69.5Z" fill="url(#antiqueGold)"/>
+  <path d="M48.5 67C55.5 64.5 63.2 65.5 70 70.2V88.2C63.2 83.8 55.5 83 48.5 85.5V67Z" fill="url(#pageLeft)"/>
+  <path d="M91.5 67C84.5 64.5 76.8 65.5 70 70.2V88.2C76.8 83.8 84.5 83 91.5 85.5V67Z" fill="url(#pageRight)"/>
+  <!-- Subtle page line engravings -->
+  <path d="M53 72.5C57.5 71.5 62 72 66 74.2M53 77.5C57.5 76.5 62 77 66 79.2M87 72.5C82.5 71.5 78 72 74 74.2M87 77.5C82.5 76.5 78 77 74 79.2" stroke="#94A3B8" stroke-opacity="0.55" stroke-width="1.2" stroke-linecap="round"/>
+  <!-- Spine & miniature crimson bookmark ribbon -->
+  <path d="M70 70.2V89" stroke="#78350F" stroke-opacity="0.45" stroke-width="1.4"/>
+  <path d="M72.5 89.5H76.5V97L74.5 95L72.5 97V89.5Z" fill="#EF4444"/>
+</svg>

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth, getRoleHomeRoute } from '../context/AuthContext';
+import { useDatabaseStatus } from '../context/DatabaseStatusContext';
 import { useTopBarTimeline } from '../context/TopBarTimelineContext';
 import { resolveRouteMeta } from '../utils/topBarRouteMeta';
 import { NotificationItem } from '../types';
@@ -17,6 +18,8 @@ export const TopBar: React.FC<TopBarProps> = ({ onMenuClick }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { role } = useAuth();
+  const { status: dbStatus } = useDatabaseStatus();
+  const showDbBadge = role !== 'student' || dbStatus === 'offline';
   const {
     notifications,
     unreadCount,
@@ -202,9 +205,11 @@ export const TopBar: React.FC<TopBarProps> = ({ onMenuClick }) => {
           onOpenItem={handleOpenNotifItem}
           onMarkAllRead={markAllNotificationsRead}
         />
-        <div className="flex items-center pl-xs">
-          <DatabaseStatusBadge />
-        </div>
+        {showDbBadge && (
+          <div className="flex items-center pl-xs">
+            <DatabaseStatusBadge />
+          </div>
+        )}
       </div>
     </header>
   );

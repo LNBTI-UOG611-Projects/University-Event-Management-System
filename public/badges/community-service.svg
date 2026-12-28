@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 140" fill="none">
+  <defs>
+    <linearGradient id="roseRim" x1="16" y1="14" x2="124" y2="126" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF1F2"/>
+      <stop offset="32%" stop-color="#FB7185"/>
+      <stop offset="68%" stop-color="#9F1239"/>
+      <stop offset="100%" stop-color="#FDE68A"/>
+    </linearGradient>
+    <radialGradient id="burgundyFace" cx="46%" cy="36%" r="60%">
+      <stop offset="0%" stop-color="#BE185D"/>
+      <stop offset="56%" stop-color="#881337"/>
+      <stop offset="100%" stop-color="#4C0519"/>
+    </radialGradient>
+    <linearGradient id="warmGold" x1="48" y1="42" x2="92" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FEFCE8"/>
+      <stop offset="45%" stop-color="#FBBF24"/>
+      <stop offset="100%" stop-color="#B45309"/>
+    </linearGradient>
+    <linearGradient id="rosettePetal" x1="20" y1="16" x2="120" y2="124" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE68A"/>
+      <stop offset="50%" stop-color="#E11D48"/>
+      <stop offset="100%" stop-color="#881337"/>
+    </linearGradient>
+  </defs>
+  <!-- 12-petal sculpted honor rosette backing -->
+  <g fill="url(#rosettePetal)">
+    <rect x="30" y="30" width="80" height="80" rx="14" transform="rotate(0 70 70)"/>
+    <rect x="30" y="30" width="80" height="80" rx="14" transform="rotate(30 70 70)"/>
+    <rect x="30" y="30" width="80" height="80" rx="14" transform="rotate(60 70 70)"/>
+  </g>
+  <!-- Inner rose-gold bezel & deep burgundy enamel face -->
+  <circle cx="70" cy="70" r="50" fill="url(#roseRim)"/>
+  <circle cx="70" cy="70" r="45" fill="url(#burgundyFace)"/>
+  <circle cx="70" cy="70" r="40" stroke="#FDE68A" stroke-opacity="0.45" stroke-width="1.2" stroke-dasharray="2.5 2.5"/>
+  <!-- Upper glass enamel sheen -->
+  <path d="M27 59C32 39 49 25 70 25C91 25 108 39 113 59C100 66 85 70 70 70C55 70 40 66 27 59Z" fill="#FFFFFF" fill-opacity="0.14"/>
+  <!-- Three top service crown stars -->
+  <path d="M70 32.5L71.6 36.2L75.6 36.6L72.6 39.2L73.5 43.1L70 41L66.5 43.1L67.4 39.2L64.4 36.6L68.4 36.2L70 32.5Z" fill="#FEF08A"/>
+  <circle cx="57" cy="40" r="2" fill="#FDE68A" fill-opacity="0.85"/>
+  <circle cx="83" cy="40" r="2" fill="#FDE68A" fill-opacity="0.85"/>
+  <!-- Delicate olive wreath (left) -->
+  <path d="M43 57C39 74 46 91 61 99" stroke="#FDE68A" stroke-width="1.8" stroke-linecap="round"/>
+  <ellipse cx="41" cy="64" rx="2.3" ry="5" transform="rotate(-18 41 64)" fill="#FDE68A"/>
+  <ellipse cx="41.5" cy="75" rx="2.3" ry="5" transform="rotate(-42 41.5 75)" fill="#FDE68A"/>
+  <ellipse cx="46" cy="86" rx="2.3" ry="5" transform="rotate(-64 46 86)" fill="#FDE68A"/>
+  <ellipse cx="54.5" cy="94.5" rx="2.2" ry="4.8" transform="rotate(-82 54.5 94.5)" fill="#FDE68A"/>
+  <!-- Delicate olive wreath (right) -->
+  <path d="M97 57C101 74 94 91 79 99" stroke="#FDE68A" stroke-width="1.8" stroke-linecap="round"/>
+  <ellipse cx="99" cy="64" rx="2.3" ry="5" transform="rotate(18 99 64)" fill="#FDE68A"/>
+  <ellipse cx="98.5" cy="75" rx="2.3" ry="5" transform="rotate(42 98.5 75)" fill="#FDE68A"/>
+  <ellipse cx="94" cy="86" rx="2.3" ry="5" transform="rotate(64 94 86)" fill="#FDE68A"/>
+  <ellipse cx="85.5" cy="94.5" rx="2.2" ry="4.8" transform="rotate(82 85.5 94.5)" fill="#FDE68A"/>
+  <!-- Wreath tie -->
+  <circle cx="70" cy="100.5" r="2.6" fill="#FEF08A"/>
+  <!-- Sculpted golden service heart with bevel & specular highlight -->
+  <path d="M70 89.5C70 89.5 52 78.2 52 64.5C52 58.2 56.9 53.5 62.6 53.5C66.2 53.5 68.9 55.6 70 58.2C71.1 55.6 73.8 53.5 77.4 53.5C83.1 53.5 88 58.2 88 64.5C88 78.2 70 89.5 70 89.5Z" fill="#4C0519" fill-opacity="0.45" transform="translate(0 2.5)"/>
+  <path d="M70 89.5C70 89.5 52 78.2 52 64.5C52 58.2 56.9 53.5 62.6 53.5C66.2 53.5 68.9 55.6 70 58.2C71.1 55.6 73.8 53.5 77.4 53.5C83.1 53.5 88 58.2 88 64.5C88 78.2 70 89.5 70 89.5Z" fill="url(#warmGold)"/>
+  <path d="M58 62.5C58 59.4 60.2 57.4 62.8 57.4" stroke="#FFFFFF" stroke-opacity="0.65" stroke-width="2.2" stroke-linecap="round"/>
+</svg>

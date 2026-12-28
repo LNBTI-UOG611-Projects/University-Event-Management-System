@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from './AuthContext';
 import { dataService } from '../services/dataService';
+import { normalizeSectionRoute, TRACKED_SECTION_PREFIXES } from '../services/core';
 import { subscribeTopBarRealtime } from '../services/realtimeSync';
 import {
   buildTopBarQueue,
@@ -35,6 +36,7 @@ interface TopBarTimelineContextValue {
   setSlidePaused: (paused: boolean) => void;
   setBrandPaused: (paused: boolean) => void;
   markNotificationRead: (id: string) => void;
+  markRouteNotificationsRead: (pathname: string) => void;
   markAllNotificationsRead: () => void;
   dismissLiveNotice: () => void;
 }
@@ -65,6 +67,7 @@ export const TopBarTimelineProvider: React.FC<{ children: React.ReactNode }> = (
   const hasCompletedRoundRef = useRef(false);
   const lastTriggeredLiveUidRef = useRef<string | null>(null);
   const tickerItemsRef = useRef<TopBarTickerItem[]>([]);
+  const notificationsRef = useRef<NotificationItem[]>([]);
   const seenEventIdsRef = useRef<Set<string> | null>(null);
   const pendingReadIdsRef = useRef<Set<string>>(new Set());
   const exitTimerRef = useRef<number | undefined>(undefined);
@@ -191,6 +194,7 @@ export const TopBarTimelineProvider: React.FC<{ children: React.ReactNode }> = (
   );
 
   tickerItemsRef.current = tickerItems;
+  notificationsRef.current = notifications;
   const isRoundActive = roundItems !== null && roundItems.length > 0;
   const hasTickerItems = tickerItems.length > 0;
 
@@ -322,6 +326,36 @@ export const TopBarTimelineProvider: React.FC<{ children: React.ReactNode }> = (
     });
   }, []);
 
+  // Optimistically clear all unread notifications belonging to the visited section route
+  const markRouteNotificationsRead = useCallback(
+    (pathname: string) => {
+      const normalizedPath = normalizeSectionRoute(pathname);
+      const matchedSection = TRACKED_SECTION_PREFIXES.find(
+        (prefix) => normalizedPath === prefix || normalizedPath.startsWith(`${prefix}/`)
+      );
+      if (!matchedSection) return;
+
+      const matchedIds = notificationsRef.current
+        .filter((n) => {
+          if (n.read || !n.link) return false;
+          const linkPath = normalizeSectionRoute(n.link);
+          return linkPath === matchedSection || linkPath.startsWith(`${matchedSection}/`);
+        })
+        .map((n) => n.id);
+
+      if (matchedIds.length === 0) return;
+
+      const idSet = new Set(matchedIds);
+      for (const id of matchedIds) pendingReadIdsRef.current.add(id);
+      setNotifications((prev) => prev.map((n) => (idSet.has(n.id) ? { ...n, read: true } : n)));
+
+      void dataService.markNotificationsReadForRoute(pathname, user?.id).finally(() => {
+        for (const id of matchedIds) pendingReadIdsRef.current.delete(id);
+      });
+    },
+    [user?.id]
+  );
+
   // Optimistic mark-all-read with automatic rollback if persistence fails
   const markAllNotificationsRead = useCallback(() => {
     const unreadIds = new Set<string>();
@@ -370,6 +404,7 @@ export const TopBarTimelineProvider: React.FC<{ children: React.ReactNode }> = (
       setSlidePaused,
       setBrandPaused,
       markNotificationRead,
+      markRouteNotificationsRead,
       markAllNotificationsRead,
       dismissLiveNotice,
     }),
@@ -386,6 +421,7 @@ export const TopBarTimelineProvider: React.FC<{ children: React.ReactNode }> = (
       setSlidePaused,
       setBrandPaused,
       markNotificationRead,
+      markRouteNotificationsRead,
       markAllNotificationsRead,
       dismissLiveNotice,
     ]

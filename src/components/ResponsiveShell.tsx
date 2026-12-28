@@ -2,7 +2,7 @@ import React, { useState, useEffect, createContext, useContext } from 'react';
 import { useLocation } from 'react-router-dom';
 import { TopBar } from './TopBar';
 import { useAuth } from '../context/AuthContext';
-import { dataService } from '../services/dataService';
+import { useTopBarTimeline } from '../context/TopBarTimelineContext';
 
 interface SidebarCollapseContextValue {
   collapsed: boolean;
@@ -43,6 +43,7 @@ export const ResponsiveShell: React.FC<ResponsiveShellProps> = ({
   });
   const location = useLocation();
   const { user } = useAuth();
+  const { unreadCount, markRouteNotificationsRead } = useTopBarTimeline();
 
   const toggleCollapsed = () => {
     setCollapsed((prev) => {
@@ -56,10 +57,10 @@ export const ResponsiveShell: React.FC<ResponsiveShellProps> = ({
     });
   };
 
-  // Reduce unread notification count automatically when user reviews each section
+  // Clear unread notification count automatically when user visits/reviews each section
   useEffect(() => {
-    dataService.markNotificationsReadForRoute(location.pathname, user?.id);
-  }, [location.pathname, user?.id]);
+    markRouteNotificationsRead(location.pathname);
+  }, [location.pathname, user?.id, unreadCount, markRouteNotificationsRead]);
 
   return (
     <div className="min-h-screen flex bg-light-surface text-light-on-surface font-body antialiased">

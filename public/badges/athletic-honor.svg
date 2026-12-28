@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 140" fill="none">
+  <defs>
+    <linearGradient id="medalRim" x1="24" y1="30" x2="116" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FEF9C3"/>
+      <stop offset="30%" stop-color="#F59E0B"/>
+      <stop offset="68%" stop-color="#92400E"/>
+      <stop offset="100%" stop-color="#FDE68A"/>
+    </linearGradient>
+    <radialGradient id="medalFace" cx="46%" cy="38%" r="58%">
+      <stop offset="0%" stop-color="#FDE047"/>
+      <stop offset="52%" stop-color="#D97706"/>
+      <stop offset="100%" stop-color="#78350F"/>
+    </radialGradient>
+    <linearGradient id="innerRing" x1="36" y1="50" x2="104" y2="118" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#78350F"/>
+      <stop offset="50%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#FEF9C3"/>
+    </linearGradient>
+    <linearGradient id="crimsonLanyard" x1="40" y1="6" x2="100" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#DC2626"/>
+      <stop offset="55%" stop-color="#B91C1C"/>
+      <stop offset="100%" stop-color="#7F1D1D"/>
+    </linearGradient>
+    <linearGradient id="starLight" x1="56" y1="60" x2="84" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="45%" stop-color="#FEF3C7"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+  </defs>
+  <!-- Championship V-Ribbon Hanger -->
+  <path d="M35 8H58L70 43L55 46L35 8Z" fill="url(#crimsonLanyard)"/>
+  <path d="M105 8H82L70 43L85 46L105 8Z" fill="url(#crimsonLanyard)"/>
+  <path d="M43 8L60 44M97 8L80 44" stroke="#FEF08A" stroke-width="1.8" stroke-opacity="0.75"/>
+  <path d="M49 8L64 43M91 8L76 43" stroke="#FEF08A" stroke-width="1" stroke-opacity="0.45"/>
+  <!-- Metallic clasp bale -->
+  <rect x="57" y="33" width="26" height="10" rx="5" fill="url(#medalRim)"/>
+  <rect x="61" y="36" width="18" height="4" rx="2" fill="#78350F" fill-opacity="0.45"/>
+  <!-- Outer chamfered gold medal -->
+  <circle cx="70" cy="85" r="46" fill="url(#medalRim)"/>
+  <circle cx="70" cy="85" r="41" fill="url(#innerRing)"/>
+  <circle cx="70" cy="85" r="39" fill="url(#medalFace)"/>
+  <circle cx="70" cy="85" r="34.5" stroke="#FEF9C3" stroke-opacity="0.5" stroke-width="1.2" stroke-dasharray="2 2.5"/>
+  <!-- Recessed center disc -->
+  <circle cx="70" cy="85" r="24" fill="#92400E" fill-opacity="0.22" stroke="#FEF3C7" stroke-opacity="0.35" stroke-width="1"/>
+  <!-- Upper specular sheen -->
+  <path d="M33 73C39 55 53 46 70 46C87 46 101 55 107 73C95 79 83 82 70 82C57 82 45 79 33 73Z" fill="#FFFFFF" fill-opacity="0.2"/>
+  <!-- Sculpted left laurel branch with leaves -->
+  <path d="M46 69C41 83 47 98 61 107" stroke="#FEF3C7" stroke-width="1.8" stroke-linecap="round"/>
+  <ellipse cx="43.5" cy="74" rx="2.4" ry="5.2" transform="rotate(-24 43.5 74)" fill="#FEF9C3"/>
+  <ellipse cx="43.5" cy="84" rx="2.4" ry="5.2" transform="rotate(-48 43.5 84)" fill="#FEF9C3"/>
+  <ellipse cx="47.5" cy="94" rx="2.4" ry="5.2" transform="rotate(-68 47.5 94)" fill="#FEF9C3"/>
+  <ellipse cx="55.5" cy="102.5" rx="2.3" ry="5" transform="rotate(-84 55.5 102.5)" fill="#FEF9C3"/>
+  <!-- Sculpted right laurel branch with leaves -->
+  <path d="M94 69C99 83 93 98 79 107" stroke="#FEF3C7" stroke-width="1.8" stroke-linecap="round"/>
+  <ellipse cx="96.5" cy="74" rx="2.4" ry="5.2" transform="rotate(24 96.5 74)" fill="#FEF9C3"/>
+  <ellipse cx="96.5" cy="84" rx="2.4" ry="5.2" transform="rotate(48 96.5 84)" fill="#FEF9C3"/>
+  <ellipse cx="92.5" cy="94" rx="2.4" ry="5.2" transform="rotate(68 92.5 94)" fill="#FEF9C3"/>
+  <ellipse cx="84.5" cy="102.5" rx="2.3" ry="5" transform="rotate(84 84.5 102.5)" fill="#FEF9C3"/>
+  <!-- Wreath tie diamond -->
+  <path d="M70 105L73.5 108.5L70 112L66.5 108.5L70 105Z" fill="#FEF9C3"/>
+  <!-- Cast 5-point faceted athletic star -->
+  <path d="M70 62L75 74.2L88 75.2L78 83.6L81.2 96.5L70 89.6L58.8 96.5L62 83.6L52 75.2L65 74.2L70 62Z" fill="#78350F" fill-opacity="0.4" transform="translate(0 2.2)"/>
+  <path d="M70 62L75 74.2L88 75.2L78 83.6L81.2 96.5L70 89.6L58.8 96.5L62 83.6L52 75.2L65 74.2L70 62Z" fill="url(#starLight)"/>
+  <!-- Star bevel shadow facets -->
+  <path d="M70 62L70 81L75 74.2Z M88 75.2L70 81L78 83.6Z M81.2 96.5L70 81L70 89.6Z M58.8 96.5L70 81L62 83.6Z M52 75.2L70 81L65 74.2Z" fill="#B45309" fill-opacity="0.22"/>
+</svg>

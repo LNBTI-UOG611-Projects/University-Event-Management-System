@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <linearGradient id="sportsGrad" x1="16" y1="12" x2="104" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F43F5E"/>
+      <stop offset="55%" stop-color="#DC2626"/>
+      <stop offset="100%" stop-color="#991B1B"/>
+    </linearGradient>
+    <linearGradient id="goldAccent" x1="40" y1="24" x2="80" y2="92" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FEF08A"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+  </defs>
+  <!-- Shield base -->
+  <path d="M60 10L100 24V58C100 83 82.5 101.5 60 110C37.5 101.5 20 83 20 58V24L60 10Z" fill="url(#sportsGrad)"/>
+  <path d="M60 16L94 28V57.5C94 79 79 95.5 60 103C41 95.5 26 79 26 57.5V28L60 16Z" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="2"/>
+  <!-- Stylized Olympic flame & torch -->
+  <path d="M60 27C65.5 34.5 70 40 70 47C70 53 65.5 57.5 60 57.5C54.5 57.5 50 53 50 47C50 42.5 52.5 38.5 55.5 35.5C55.2 39 57.2 41.2 59.2 41.2C57.5 36.2 58 31.5 60 27Z" fill="url(#goldAccent)"/>
+  <rect x="49" y="60" width="22" height="5.5" rx="2.75" fill="#FFFFFF"/>
+  <path d="M53.5 67.5H66.5L63.5 89C63.2 91 61.8 92 60 92C58.2 92 56.8 91 56.5 89L53.5 67.5Z" fill="#FFFFFF"/>
+  <!-- Minimalist laurel arcs -->
+  <path d="M36 48C34 62 39.5 74 49 82" stroke="#FDE68A" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M84 48C86 62 80.5 74 71 82" stroke="#FDE68A" stroke-width="3.2" stroke-linecap="round"/>
+</svg>
