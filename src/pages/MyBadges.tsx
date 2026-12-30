@@ -320,8 +320,6 @@ export const MyBadges: React.FC = () => {
                       <img
                         src="/lnbti-emblem.png"
                         alt="LNBTI emblem"
-                        loading="lazy"
-                        decoding="async"
                         className="w-7 h-7 object-contain"
                       />
                       <div className="text-left leading-tight">

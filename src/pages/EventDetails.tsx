@@ -437,8 +437,6 @@ export const EventDetails: React.FC = () => {
                   <img
                     src={getEventFlyerImage(event)}
                     alt={`${event.title} Flyer`}
-                    loading="lazy"
-                    decoding="async"
                     className="w-full h-auto object-cover max-h-56"
                     onError={(e) => {
                       (e.currentTarget as HTMLImageElement).src = getEventCoverImage(event);
