@@ -197,8 +197,6 @@ export const ClubProfile: React.FC = () => {
                     <img
                       src={getEventCoverImage(ev)}
                       alt={ev.title}
-                      loading="lazy"
-                      decoding="async"
                       className="w-full h-32 object-cover"
                       onError={(e) => {
                         (e.currentTarget as HTMLImageElement).src = '/lnbti-campus-bg.jpg';

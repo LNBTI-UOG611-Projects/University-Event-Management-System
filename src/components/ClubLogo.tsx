@@ -51,8 +51,6 @@ export const ClubLogo: React.FC<ClubLogoProps> = ({
         <img
           src={brand.logoSrc!}
           alt={`${name} logo`}
-          loading="lazy"
-          decoding="async"
           onError={() => setImgFailed(true)}
           className={`${dims.img} object-contain`}
         />

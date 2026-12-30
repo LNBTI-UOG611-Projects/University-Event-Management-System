@@ -125,8 +125,6 @@ export const MyRegistrations: React.FC = () => {
                     <img
                       src={getEventCoverImage({ id: reg.event_id, image_url: reg.image_url, title: reg.event_title })}
                       alt={reg.event_title}
-                      loading="lazy"
-                      decoding="async"
                       className="w-20 h-20 rounded object-cover shrink-0 bg-slate-800 hidden sm:block"
                       onError={(e) => {
                         (e.currentTarget as HTMLImageElement).src = '/lnbti-campus-bg.jpg';

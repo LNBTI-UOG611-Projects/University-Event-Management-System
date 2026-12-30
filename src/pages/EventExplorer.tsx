@@ -193,8 +193,6 @@ export const EventExplorer: React.FC = () => {
                     <img
                       src={getEventCoverImage(ev)}
                       alt={ev.title}
-                      loading="lazy"
-                      decoding="async"
                       className="w-full h-full object-cover"
                       onError={(e) => {
                         (e.currentTarget as HTMLImageElement).src = '/lnbti-campus-bg.jpg';
